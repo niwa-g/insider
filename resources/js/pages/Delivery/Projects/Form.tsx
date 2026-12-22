@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { toDateInput } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -31,8 +32,8 @@ export default function ProjectForm({
         description: (project?.description as string) ?? '',
         status: (project?.status as string) ?? 'planned',
         priority: (project?.priority as string) ?? 'medium',
-        start_date: (project?.start_date as string) ?? '',
-        due_date: (project?.due_date as string) ?? '',
+        start_date: toDateInput(project?.start_date as string),
+        due_date: toDateInput(project?.due_date as string),
         budget: (project?.budget as string | number) ?? '',
         project_manager_id: (project?.project_manager_id as number | string | null) ?? '',
         notes: (project?.notes as string) ?? '',

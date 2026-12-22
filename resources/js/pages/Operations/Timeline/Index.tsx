@@ -1,3 +1,4 @@
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Activity = { id: number; description: string; created_at?: string | null; causer?: { name: string } | null; subject_type?: string | null };
@@ -16,7 +17,7 @@ export default function TimelineIndex({ activities }: Props) {
                         <p className="mt-2 text-xs text-slate-500">
                             {a.causer?.name ?? 'System'}
                             {a.subject_type ? ` · ${a.subject_type}` : ''}
-                            {a.created_at ? ` · ${new Date(a.created_at).toLocaleString()}` : ''}
+                            {a.created_at ? ` · ${formatDateTime(a.created_at)}` : ''}
                         </p>
                     </div>
                 ))}

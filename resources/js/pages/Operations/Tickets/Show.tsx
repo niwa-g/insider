@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -48,8 +49,8 @@ export default function TicketShow({ ticket, statuses, can }: Props) {
                 <p className="mt-2 text-sm text-slate-500">{ticket.number} · Client: {ticket.client?.company_name ?? '—'} · Assignee: {ticket.assignee?.name ?? 'Unassigned'}</p>
                 {ticket.description && <p className="mt-3 text-sm">{ticket.description}</p>}
                 <div className="mt-4 flex flex-wrap gap-4 text-xs text-slate-500">
-                    {ticket.respond_by && <span>Respond by: {new Date(ticket.respond_by).toLocaleString()}{ticket.first_responded_at ? ' ✓' : ''}</span>}
-                    {ticket.resolve_by && <span>Resolve by: {new Date(ticket.resolve_by).toLocaleString()}</span>}
+                    {ticket.respond_by && <span>Respond by: {formatDateTime(ticket.respond_by)}{ticket.first_responded_at ? ' ✓' : ''}</span>}
+                    {ticket.resolve_by && <span>Resolve by: {formatDateTime(ticket.resolve_by)}</span>}
                 </div>
             </div>
 
@@ -68,7 +69,7 @@ export default function TicketShow({ ticket, statuses, can }: Props) {
                         <div className="mb-1 flex gap-2 text-xs text-slate-500">
                             <span className="font-medium text-slate-700 dark:text-slate-300">{c.user?.name ?? 'User'}</span>
                             {c.is_internal && <span className="text-amber-600">Internal</span>}
-                            {c.created_at && <span>{new Date(c.created_at).toLocaleString()}</span>}
+                            {c.created_at && <span>{formatDateTime(c.created_at)}</span>}
                         </div>
                         <p className="whitespace-pre-wrap">{c.body}</p>
                     </div>

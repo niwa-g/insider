@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { toDateInput } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -17,8 +18,8 @@ export default function SslCertificateForm({ certificate, clients, domains, stat
         domain_id: (certificate?.domain_id as string) ?? '',
         common_name: (certificate?.common_name as string) ?? '',
         issuer: (certificate?.issuer as string) ?? '',
-        issued_at: (certificate?.issued_at as string) ?? '',
-        expires_at: (certificate?.expires_at as string) ?? '',
+        issued_at: toDateInput(certificate?.issued_at as string),
+        expires_at: toDateInput(certificate?.expires_at as string),
         status: (certificate?.status as string) ?? 'active',
         auto_renew: Boolean(certificate?.auto_renew ?? true),
         notes: (certificate?.notes as string) ?? '',

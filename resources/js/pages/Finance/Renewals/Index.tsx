@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { formatDate } from '@/lib/datetime';
 import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -101,7 +102,7 @@ export default function RenewalsIndex({ renewals, filters, statuses, counts, can
                                     <div className="text-xs capitalize text-slate-500">{row.renewal_type}</div>
                                 </td>
                                 <td className="px-4 py-3">{row.client?.company_name ?? '—'}</td>
-                                <td className="px-4 py-3">{row.renewal_date}</td>
+                                <td className="px-4 py-3">{formatDate(row.renewal_date)}</td>
                                 <td className="px-4 py-3">{formatMoney(row.selling_price, baseCurrency)}</td>
                                 <td className="px-4 py-3 capitalize">{row.status.replace('_', ' ')}</td>
                                 <td className="px-4 py-3 text-right">

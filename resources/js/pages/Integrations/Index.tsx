@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../layouts/AppLayout';
 import StatusBadge from '../../components/StatusBadge';
 
@@ -77,7 +78,7 @@ export default function IntegrationsIndex({ integrations, filters, categories, c
                                     <p className="text-sm text-slate-500 capitalize">{integration.provider.replace('_', ' ')}</p>
                                     <p className="mt-2 text-xs text-slate-400">
                                         {integration.last_synced_at
-                                            ? `Last sync: ${new Date(integration.last_synced_at).toLocaleString()}`
+                                            ? `Last sync: ${formatDateTime(integration.last_synced_at)}`
                                             : 'Never synced'}
                                     </p>
                                 </Link>

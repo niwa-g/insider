@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -57,7 +58,7 @@ export default function RuleShow({ rule, recentRuns, can }: Props) {
                             <tr key={run.id} className="border-t dark:border-slate-800">
                                 <td className="px-4 py-3"><StatusBadge status={run.status} /></td>
                                 <td className="px-4 py-3">{run.message ?? '—'}</td>
-                                <td className="px-4 py-3 text-slate-500">{run.started_at ? new Date(run.started_at).toLocaleString() : '—'}</td>
+                                <td className="px-4 py-3 text-slate-500">{formatDateTime(run.started_at)}</td>
                             </tr>
                         ))}
                     </tbody>

@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -65,7 +66,7 @@ export default function RunsIndex({ runs, filters, triggers, statuses }: Props) 
                                 <td className="px-4 py-3">{run.message ?? '—'}</td>
                                 <td className="px-4 py-3">
                                     <Link href={`/automation/runs/${run.id}`} className="text-blue-600">
-                                        {run.started_at ? new Date(run.started_at).toLocaleString() : '—'}
+                                        {formatDateTime(run.started_at)}
                                     </Link>
                                 </td>
                             </tr>

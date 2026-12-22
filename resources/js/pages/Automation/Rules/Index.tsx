@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -84,7 +85,7 @@ export default function RulesIndex({ rules, filters, triggers, can }: Props) {
                                     {rule.is_enabled ? <StatusBadge status="active" /> : <StatusBadge status="inactive" />}
                                 </td>
                                 <td className="px-4 py-3 text-slate-500">
-                                    {rule.last_run_at ? new Date(rule.last_run_at).toLocaleString() : 'Never'}
+                                    {rule.last_run_at ? formatDateTime(rule.last_run_at) : 'Never'}
                                     {rule.last_status ? ` (${rule.last_status})` : ''}
                                 </td>
                                 <td className="px-4 py-3">

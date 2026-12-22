@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type LogRow = {
@@ -61,7 +62,7 @@ export default function AuditIndex({ logs, filters }: Props) {
                         ) : (
                             logs.data.map((log) => (
                                 <tr key={log.id}>
-                                    <td className="px-4 py-3 whitespace-nowrap text-slate-500">{log.created_at}</td>
+                                    <td className="px-4 py-3 whitespace-nowrap text-slate-500">{formatDateTime(log.created_at)}</td>
                                     <td className="px-4 py-3 font-medium">{log.action}</td>
                                     <td className="px-4 py-3">{log.user?.name ?? 'System'}</td>
                                 </tr>

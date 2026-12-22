@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
+import { formatDate, formatDateTime } from '@/lib/datetime';
 import { formatServicePrice } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
@@ -308,7 +309,7 @@ export default function ClientShow({ client, activities, related, summary, can }
                         <Link href={`/domains/${d.id}`} className="block py-3 hover:text-blue-600">
                             <div className="font-medium">{d.name}</div>
                             <div className="text-xs text-slate-500">
-                                {[d.status, d.expires_at].filter(Boolean).join(' · ')}
+                                {[d.status, d.expires_at ? formatDate(d.expires_at) : null].filter(Boolean).join(' · ')}
                             </div>
                         </Link>
                     )}
@@ -412,7 +413,7 @@ export default function ClientShow({ client, activities, related, summary, can }
                         <Link href={`/documents/${d.id}/edit`} className="block py-3 hover:text-blue-600">
                             <div className="font-medium">{d.title}</div>
                             <div className="text-xs text-slate-500">
-                                {[d.original_name, d.status, d.created_at].filter(Boolean).join(' · ')}
+                                {[d.original_name, d.status, d.created_at ? formatDateTime(d.created_at) : null].filter(Boolean).join(' · ')}
                             </div>
                         </Link>
                     )}
@@ -429,7 +430,7 @@ export default function ClientShow({ client, activities, related, summary, can }
                             {activities.map((item) => (
                                 <li key={item.id} className="flex justify-between gap-4">
                                     <span>{item.description}</span>
-                                    <span className="shrink-0 text-slate-500">{item.created_at}</span>
+                                    <span className="shrink-0 text-slate-500">{formatDateTime(item.created_at)}</span>
                                 </li>
                             ))}
                         </ul>

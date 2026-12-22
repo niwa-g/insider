@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Invoice = {
@@ -86,8 +87,8 @@ export default function InvoicesIndex({ invoices, filters, statuses, clients, ca
                                     <Link href={`/invoices/${inv.id}`} className="text-blue-600 hover:underline">{inv.number}</Link>
                                 </td>
                                 <td className="px-4 py-2">{inv.client?.company_name}</td>
-                                <td className="px-4 py-2">{inv.issue_date}</td>
-                                <td className="px-4 py-2">{inv.due_date ?? '—'}</td>
+                                <td className="px-4 py-2">{formatDate(inv.issue_date)}</td>
+                                <td className="px-4 py-2">{formatDate(inv.due_date)}</td>
                                 <td className="px-4 py-2 text-right">${Number(inv.total).toFixed(2)}</td>
                                 <td className="px-4 py-2 capitalize">{inv.status}</td>
                                 <td className="px-4 py-2">

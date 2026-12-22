@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { toDateInput } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Line = {
@@ -33,8 +34,8 @@ export default function InvoiceForm({
 
     const { data, setData, post, put, processing, errors } = useForm({
         client_id: (invoice?.client_id as string) ?? preselectedClientId ?? '',
-        issue_date: (invoice?.issue_date as string) ?? new Date().toISOString().slice(0, 10),
-        due_date: (invoice?.due_date as string) ?? '',
+        issue_date: toDateInput(invoice?.issue_date as string) || new Date().toISOString().slice(0, 10),
+        due_date: toDateInput(invoice?.due_date as string),
         discount_type: (invoice?.discount_type as string) ?? 'flat',
         discount_value: (invoice?.discount_value as string | number) ?? 0,
         discount_reason_id: (invoice?.discount_reason_id as string) ?? '',

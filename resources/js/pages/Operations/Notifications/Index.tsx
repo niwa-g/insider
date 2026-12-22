@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Notification = { id: string; title: string; body?: string | null; type: string; read_at?: string | null; created_at?: string };
@@ -25,7 +26,7 @@ export default function NotificationsIndex({ notifications, unreadCount, can }: 
                             <div>
                                 <p className="font-medium">{n.title}</p>
                                 {n.body && <p className="mt-1 text-sm text-slate-600">{n.body}</p>}
-                                <p className="mt-2 text-xs text-slate-400">{n.created_at ? new Date(n.created_at).toLocaleString() : ''}</p>
+                                <p className="mt-2 text-xs text-slate-400">{n.created_at ? formatDateTime(n.created_at) : ''}</p>
                             </div>
                             {can.update && !n.read_at && (
                                 <button type="button" onClick={() => router.post(`/notifications/${n.id}/read`)} className="shrink-0 text-sm text-blue-600">Mark read</button>

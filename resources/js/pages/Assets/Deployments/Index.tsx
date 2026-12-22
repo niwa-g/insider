@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -39,7 +40,7 @@ export default function DeploymentsIndex({ deployments, filters, statuses, envir
             )}
             <div className="overflow-hidden rounded-xl border dark:border-slate-800">
                 <table className="min-w-full text-sm"><thead className="bg-slate-50 dark:bg-slate-950"><tr><th className="px-4 py-2 text-left">Environment</th><th className="px-4 py-2 text-left">Version</th><th className="px-4 py-2 text-left">Status</th><th className="px-4 py-2 text-left">Deployed</th></tr></thead>
-                    <tbody>{deployments.data.map((d) => (<tr key={d.id} className="border-t dark:border-slate-800"><td className="px-4 py-2">{String((d.environment as { name?: string })?.name ?? '—')}</td><td className="px-4 py-2">{String(d.version ?? '—')}</td><td className="px-4 py-2">{d.status ? <StatusBadge status={String(d.status)} /> : '—'}</td><td className="px-4 py-2">{String(d.deployed_at ?? '—')}</td></tr>))}</tbody>
+                    <tbody>{deployments.data.map((d) => (<tr key={d.id} className="border-t dark:border-slate-800"><td className="px-4 py-2">{String((d.environment as { name?: string })?.name ?? '—')}</td><td className="px-4 py-2">{String(d.version ?? '—')}</td><td className="px-4 py-2">{d.status ? <StatusBadge status={String(d.status)} /> : '—'}</td><td className="px-4 py-2">{formatDateTime(d.deployed_at ? String(d.deployed_at) : null)}</td></tr>))}</tbody>
                 </table>
             </div>
         </AppLayout>

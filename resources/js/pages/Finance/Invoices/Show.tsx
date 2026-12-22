@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Line = {
@@ -115,11 +116,11 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
             <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Issue date</p>
-                    <p className="font-medium">{invoice.issue_date}</p>
+                    <p className="font-medium">{formatDate(invoice.issue_date)}</p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Due date</p>
-                    <p className="font-medium">{invoice.due_date ?? '—'}</p>
+                    <p className="font-medium">{formatDate(invoice.due_date)}</p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Amount paid</p>
@@ -265,7 +266,7 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                                         <div className="min-w-0">
                                             <p className="font-medium tabular-nums">${Number(payment.amount).toFixed(2)}</p>
                                             <p className="text-xs capitalize text-slate-500">
-                                                {payment.method.replace('_', ' ')} · {payment.paid_on}
+                                                {payment.method.replace('_', ' ')} · {formatDate(payment.paid_on)}
                                                 {payment.reference ? ` · ${payment.reference}` : ''}
                                             </p>
                                         </div>

@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { toDateInput } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -32,7 +33,7 @@ export default function TaskForm({
         status: (task?.status as string) ?? 'todo',
         priority: (task?.priority as string) ?? 'medium',
         assignee_id: (task?.assignee_id as number | string | null) ?? '',
-        due_date: (task?.due_date as string) ?? '',
+        due_date: toDateInput(task?.due_date as string),
         estimate_hours: (task?.estimate_hours as number | string | null) ?? '',
         sort_order: (task?.sort_order as number | string | null) ?? 0,
     });

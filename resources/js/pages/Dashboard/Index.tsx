@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState, KpiCard, PageHeader } from '@/components/ui/page';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '@/layouts/AppLayout';
 import { formatCurrency } from '@/lib/utils';
 
@@ -149,7 +150,7 @@ export default function DashboardIndex({ kpis, attention, recentAudit, userRole 
                                                 <div className="text-xs text-muted-foreground">{item.user.name}</div>
                                             ) : null}
                                         </div>
-                                        <span className="shrink-0 text-xs text-muted-foreground">{item.created_at}</span>
+                                        <span className="shrink-0 text-xs text-muted-foreground">{formatDateTime(item.created_at)}</span>
                                     </li>
                                 ))}
                             </ul>

@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { toDateInput } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -31,7 +32,7 @@ export default function FinancialEntryForm({
         vendor: (entry?.vendor as string) ?? '',
         description: (entry?.description as string) ?? '',
         amount: (entry?.amount as string | number) ?? 0,
-        occurred_on: (entry?.occurred_on as string) ?? new Date().toISOString().slice(0, 10),
+        occurred_on: toDateInput(entry?.occurred_on as string) || new Date().toISOString().slice(0, 10),
         notes: (entry?.notes as string) ?? '',
     });
 

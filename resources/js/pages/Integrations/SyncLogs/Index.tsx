@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -68,7 +69,7 @@ export default function SyncLogsIndex({ logs, filters, integrations }: Props) {
                                 <td className="px-4 py-3 capitalize">{log.action}</td>
                                 <td className="px-4 py-3"><StatusBadge status={log.status} /></td>
                                 <td className="px-4 py-3">{log.message ?? '—'}</td>
-                                <td className="px-4 py-3 text-xs text-slate-500">{log.created_at ? new Date(log.created_at).toLocaleString() : '—'}</td>
+                                <td className="px-4 py-3 text-xs text-slate-500">{formatDateTime(log.created_at)}</td>
                             </tr>
                         ))}
                     </tbody>

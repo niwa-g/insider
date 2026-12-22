@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Entry = {
@@ -94,7 +95,7 @@ export default function FinancialEntriesIndex({ entries, filters, statuses, clie
                     <tbody>
                         {entries.data.map((entry) => (
                             <tr key={entry.id} className="border-t border-slate-200 dark:border-slate-800">
-                                <td className="px-4 py-2">{entry.occurred_on}</td>
+                                <td className="px-4 py-2">{formatDate(entry.occurred_on)}</td>
                                 <td className="px-4 py-2">{entry.description}</td>
                                 <td className="px-4 py-2">{entry.client?.company_name ?? '—'}</td>
                                 <td className="px-4 py-2 text-right">${Number(entry.amount).toFixed(2)}</td>

@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../layouts/AppLayout';
 import StatusBadge from '../../components/StatusBadge';
 
@@ -65,7 +66,7 @@ export default function IntegrationShow({ integration, externalRefs, syncLogs, h
                     {integration.connected_by && <> · Connected by {integration.connected_by.name}</>}
                 </p>
                 {integration.last_synced_at && (
-                    <p className="mt-1 text-xs text-slate-400">Last synced: {new Date(integration.last_synced_at).toLocaleString()}</p>
+                    <p className="mt-1 text-xs text-slate-400">Last synced: {formatDateTime(integration.last_synced_at)}</p>
                 )}
                 {integration.last_error && (
                     <p className="mt-2 text-sm text-red-600">{integration.last_error}</p>
@@ -127,7 +128,7 @@ export default function IntegrationShow({ integration, externalRefs, syncLogs, h
                                 <td className="px-4 py-3 capitalize">{log.action}</td>
                                 <td className="px-4 py-3"><StatusBadge status={log.status} /></td>
                                 <td className="px-4 py-3">{log.message ?? '—'}</td>
-                                <td className="px-4 py-3 text-xs text-slate-500">{log.created_at ? new Date(log.created_at).toLocaleString() : '—'}</td>
+                                <td className="px-4 py-3 text-xs text-slate-500">{formatDateTime(log.created_at)}</td>
                             </tr>
                         ))}
                         {syncLogs.length === 0 && (

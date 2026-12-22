@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatDate } from '@/lib/datetime';
 import { formatServicePrice } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -114,7 +115,7 @@ export default function ClientServicesIndex({ services, filters, clients, status
                                 <td className="px-4 py-3">{row.client?.company_name ?? '—'}</td>
                                 <td className="px-4 py-3 capitalize">{row.billing_cycle ?? '—'}</td>
                                 <td className="px-4 py-3">{formatServicePrice(row.selling_price, row.currency, row.selling_price_base, baseCurrency)}</td>
-                                <td className="px-4 py-3">{row.renewal_date ?? '—'}</td>
+                                <td className="px-4 py-3">{formatDate(row.renewal_date)}</td>
                                 <td className="px-4 py-3 capitalize">{row.status}</td>
                                 <td className="px-4 py-3">
                                     <RowActions

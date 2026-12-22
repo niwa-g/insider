@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Claim = {
@@ -78,7 +79,7 @@ export default function ExpenseClaimsIndex({ claims, filters, can }: Props) {
                                 </td>
                                 <td className="px-4 py-2">{claim.claimant?.name}</td>
                                 <td className="px-4 py-2 capitalize">{claim.category.replace('_', ' ')}</td>
-                                <td className="px-4 py-2">{claim.incurred_on}</td>
+                                <td className="px-4 py-2">{formatDate(claim.incurred_on)}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">${Number(claim.amount).toFixed(2)}</td>
                                 <td className="px-4 py-2 capitalize">{claim.status.replace('_', ' ')}</td>
                                 <td className="px-4 py-2">

@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { toDateInput } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -19,8 +20,8 @@ export default function DomainForm({ domain, clients, statuses, preselectedClien
         provider_id: (domain?.provider_id as string) ?? '',
         name: (domain?.name as string) ?? '',
         registrar: (domain?.registrar as string) ?? '',
-        registered_at: (domain?.registered_at as string) ?? '',
-        expires_at: (domain?.expires_at as string) ?? '',
+        registered_at: toDateInput(domain?.registered_at as string),
+        expires_at: toDateInput(domain?.expires_at as string),
         auto_renew: Boolean(domain?.auto_renew ?? false),
         status: (domain?.status as string) ?? 'active',
         notes: (domain?.notes as string) ?? '',

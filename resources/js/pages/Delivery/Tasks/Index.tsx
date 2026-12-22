@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -256,7 +257,7 @@ export default function TasksIndex({
                                     </td>
                                     <td className="px-4 py-3">{task.project?.name ?? '—'}</td>
                                     <td className="px-4 py-3">{task.assignee?.name ?? '—'}</td>
-                                    <td className="px-4 py-3">{task.due_date ?? '—'}</td>
+                                    <td className="px-4 py-3">{formatDate(task.due_date)}</td>
                                     <td className="px-4 py-3">
                                         <StatusBadge status={task.priority} />
                                     </td>

@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -122,11 +123,11 @@ export default function ExpenseClaimShow({ claim, paymentMethods, can }: Props) 
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Incurred</p>
-                    <p className="font-medium">{claim.incurred_on}</p>
+                    <p className="font-medium">{formatDate(claim.incurred_on)}</p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Paid on</p>
-                    <p className="font-medium">{claim.paid_on ?? '—'}</p>
+                    <p className="font-medium">{formatDate(claim.paid_on)}</p>
                 </div>
             </div>
 

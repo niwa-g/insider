@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -133,7 +134,7 @@ export default function ProjectsIndex({ projects, filters, statuses, healthStatu
                                 <td className="px-4 py-3">
                                     {project.open_tasks_count ?? 0}/{project.tasks_count ?? 0} open
                                 </td>
-                                <td className="px-4 py-3">{project.due_date ?? '—'}</td>
+                                <td className="px-4 py-3">{formatDate(project.due_date)}</td>
                                 <td className="px-4 py-3">
                                     <StatusBadge status={project.status} />
                                 </td>

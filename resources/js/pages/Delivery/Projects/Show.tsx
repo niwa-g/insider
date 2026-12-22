@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { formatDate } from '@/lib/datetime';
 import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
@@ -56,7 +57,7 @@ export default function ProjectShow({ project, stats, can }: Props) {
                     <p className="mt-1 text-sm text-slate-500">
                         {project.code ?? 'No code'}
                         {project.client ? ` · ${project.client.company_name}` : ''}
-                        {project.due_date ? ` · Due ${project.due_date}` : ''}
+                        {project.due_date ? ` · Due ${formatDate(project.due_date)}` : ''}
                     </p>
                 </div>
                 <div className="flex gap-2">
@@ -115,7 +116,7 @@ export default function ProjectShow({ project, stats, can }: Props) {
                                         </Link>
                                         <div className="text-slate-500">
                                             {task.assignee?.name ?? 'Unassigned'}
-                                            {task.due_date ? ` · ${task.due_date}` : ''}
+                                            {task.due_date ? ` · ${formatDate(task.due_date)}` : ''}
                                         </div>
                                     </div>
                                     <StatusBadge status={task.status} />

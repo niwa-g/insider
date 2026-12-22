@@ -1,5 +1,6 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { toDateInput } from '@/lib/datetime';
 import { convertToBase, ENTRY_CURRENCIES, formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -43,9 +44,9 @@ export default function ClientServiceForm({
         client_id: (service?.client_id as string) ?? preselectedClientId ?? '',
         service_type_id: (service?.service_type_id as string) ?? '',
         name: (service?.name as string) ?? '',
-        start_date: (service?.start_date as string) ?? '',
-        end_date: (service?.end_date as string) ?? '',
-        renewal_date: (service?.renewal_date as string) ?? '',
+        start_date: toDateInput(service?.start_date as string),
+        end_date: toDateInput(service?.end_date as string),
+        renewal_date: toDateInput(service?.renewal_date as string),
         billing_type: (service?.billing_type as string) ?? 'recurring',
         billing_cycle: (service?.billing_cycle as string) ?? 'monthly',
         currency: (service?.currency as string) ?? baseCurrency,

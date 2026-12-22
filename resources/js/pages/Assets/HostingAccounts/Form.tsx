@@ -1,5 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { toDateInput } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -19,7 +20,7 @@ export default function HostingAccountForm({ account, clients, preselectedClient
         plan: (account?.plan as string) ?? '',
         primary_domain: (account?.primary_domain as string) ?? '',
         username: (account?.username as string) ?? '',
-        expires_at: (account?.expires_at as string) ?? '',
+        expires_at: toDateInput(account?.expires_at as string),
         cost: (account?.cost as string | number) ?? '',
         status: (account?.status as string) ?? 'active',
         notes: (account?.notes as string) ?? '',

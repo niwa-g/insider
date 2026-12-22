@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatDateTime } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -74,7 +75,7 @@ export default function SchedulesIndex({ schedules, filters, jobTypes, frequenci
                                 <td className="px-4 py-3">{jobTypes[s.job_type] ?? s.job_type}</td>
                                 <td className="px-4 py-3">{frequencies[s.frequency] ?? s.frequency}</td>
                                 <td className="px-4 py-3">{s.is_enabled ? <StatusBadge status="active" /> : <StatusBadge status="inactive" />}</td>
-                                <td className="px-4 py-3 text-slate-500">{s.last_run_at ? new Date(s.last_run_at).toLocaleString() : 'Never'}</td>
+                                <td className="px-4 py-3 text-slate-500">{s.last_run_at ? formatDateTime(s.last_run_at) : 'Never'}</td>
                                 <td className="px-4 py-3">
                                     <div className="flex items-center justify-end gap-2">
                                         <button type="button" onClick={() => runNow(s.id)} className="text-xs font-medium text-blue-600 hover:underline">Run now</button>

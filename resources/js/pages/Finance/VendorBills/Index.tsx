@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Bill = {
@@ -89,7 +90,7 @@ export default function VendorBillsIndex({ bills, filters, statuses, vendors, ca
                                         <div className="text-xs text-slate-500">{bill.client_service.name}</div>
                                     )}
                                 </td>
-                                <td className="px-4 py-2">{bill.due_date ?? '—'}</td>
+                                <td className="px-4 py-2">{formatDate(bill.due_date)}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">${Number(bill.amount).toFixed(2)}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">${Number(bill.balance_due).toFixed(2)}</td>
                                 <td className="px-4 py-2 capitalize">{bill.status}</td>

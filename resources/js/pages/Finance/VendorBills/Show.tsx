@@ -1,5 +1,6 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -90,7 +91,7 @@ export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Due date</p>
-                    <p className="font-medium">{bill.due_date ?? '—'}</p>
+                    <p className="font-medium">{formatDate(bill.due_date)}</p>
                 </div>
             </div>
 
@@ -140,7 +141,7 @@ export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
                         <ul className="space-y-2 text-sm">
                             {bill.payments.map((p) => (
                                 <li key={p.id} className="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
-                                    <span className="capitalize text-slate-500">{p.method.replace('_', ' ')} · {p.paid_on}</span>
+                                    <span className="capitalize text-slate-500">{p.method.replace('_', ' ')} · {formatDate(p.paid_on)}</span>
                                     <span className="tabular-nums font-medium">${Number(p.amount).toFixed(2)}</span>
                                 </li>
                             ))}
