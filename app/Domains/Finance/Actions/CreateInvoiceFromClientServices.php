@@ -52,6 +52,9 @@ class CreateInvoiceFromClientServices
             'discount_value' => 0,
             'discount_amount' => 0,
             'tax_amount' => 0,
+            'fee_type' => DiscountType::Flat->value,
+            'fee_value' => 0,
+            'fee_amount' => 0,
             'notes' => $options['notes'] ?? null,
         ], $lines);
     }

@@ -140,6 +140,12 @@
                 <td class="num">-{{ $money($invoice->discount_amount) }}</td>
             </tr>
         @endif
+        @if ((float) $invoice->fee_amount > 0)
+            <tr>
+                <td class="muted">Convenience fee</td>
+                <td class="num">{{ $money($invoice->fee_amount) }}</td>
+            </tr>
+        @endif
         @if ((float) $invoice->tax_amount > 0)
             <tr>
                 <td class="muted">Tax</td>

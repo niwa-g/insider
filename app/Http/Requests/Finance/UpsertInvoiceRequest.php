@@ -23,6 +23,7 @@ class UpsertInvoiceRequest extends FormRequest
         $orgId = $this->user()?->organization_id;
         $discountValue = (float) $this->input('discount_value', 0);
         $isPercentage = $this->input('discount_type') === DiscountType::Percentage->value;
+        $feeIsPercentage = $this->input('fee_type') === DiscountType::Percentage->value;
 
         return [
             'client_id' => ['required', 'ulid', 'exists:clients,id'],
@@ -44,6 +45,13 @@ class UpsertInvoiceRequest extends FormRequest
                     ->whereNull('deleted_at')),
             ],
             'tax_amount' => ['nullable', 'numeric', 'min:0'],
+            'fee_type' => ['required', Rule::enum(DiscountType::class)],
+            'fee_value' => [
+                'nullable',
+                'numeric',
+                'min:0',
+                $feeIsPercentage ? 'max:100' : 'max:999999999',
+            ],
             'notes' => ['nullable', 'string'],
             'lines' => ['required', 'array', 'min:1'],
             'lines.*.description' => ['required', 'string', 'max:255'],
@@ -58,6 +66,8 @@ class UpsertInvoiceRequest extends FormRequest
         $this->merge([
             'discount_type' => $this->input('discount_type', DiscountType::Flat->value),
             'discount_value' => $this->input('discount_value', 0),
+            'fee_type' => $this->input('fee_type', DiscountType::Flat->value),
+            'fee_value' => $this->input('fee_value', 0),
         ]);
 
         if ((float) $this->input('discount_value', 0) <= 0) {

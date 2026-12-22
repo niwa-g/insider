@@ -34,6 +34,9 @@ type Props = {
         discount_value: string;
         discount_amount: string;
         tax_amount: string;
+        fee_type: string;
+        fee_value: string;
+        fee_amount: string;
         total: string;
         notes: string | null;
         amount_paid: number;
@@ -177,6 +180,17 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                         </span>
                     </span>
                     <span className="shrink-0 tabular-nums">-${Number(invoice.discount_amount ?? 0).toFixed(2)}</span>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                    <span className="min-w-0 text-slate-500">
+                        Convenience fee
+                        <span className="mt-0.5 block truncate text-xs">
+                            {invoice.fee_type === 'percentage'
+                                ? `${Number(invoice.fee_value ?? 0)}%`
+                                : 'flat'}
+                        </span>
+                    </span>
+                    <span className="shrink-0 tabular-nums">${Number(invoice.fee_amount ?? 0).toFixed(2)}</span>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                     <span className="text-slate-500">Tax</span>

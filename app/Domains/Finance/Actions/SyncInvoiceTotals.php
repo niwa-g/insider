@@ -13,12 +13,18 @@ class SyncInvoiceTotals
         ?float $taxAmount = null,
         ?float $discountValue = null,
         ?DiscountType $discountType = null,
+        ?float $feeValue = null,
+        ?DiscountType $feeType = null,
     ): Invoice {
         $subtotal = (float) $invoice->lines()->sum('line_total');
         $tax = $taxAmount ?? (float) $invoice->tax_amount;
         $type = $discountType ?? $invoice->discount_type ?? DiscountType::Flat;
         $value = $discountValue ?? (float) $invoice->discount_value;
         $discount = self::resolveDiscountAmount($subtotal, $type, $value);
+        $afterDiscount = max(0, $subtotal - $discount);
+        $resolvedFeeType = $feeType ?? $invoice->fee_type ?? DiscountType::Flat;
+        $resolvedFeeValue = $feeValue ?? (float) $invoice->fee_value;
+        $fee = self::resolveFeeAmount($afterDiscount, $resolvedFeeType, $resolvedFeeValue);
 
         $invoice->update([
             'subtotal' => $subtotal,
@@ -26,7 +32,10 @@ class SyncInvoiceTotals
             'discount_value' => max(0, $value),
             'discount_amount' => $discount,
             'tax_amount' => $tax,
-            'total' => round(max(0, $subtotal - $discount) + $tax, 2),
+            'fee_type' => $resolvedFeeType,
+            'fee_value' => max(0, $resolvedFeeValue),
+            'fee_amount' => $fee,
+            'total' => round($afterDiscount + $fee + $tax, 2),
         ]);
 
         return $invoice->fresh(['lines', 'client:id,company_name']);
@@ -43,6 +52,17 @@ class SyncInvoiceTotals
         };
 
         return max(0, min($discount, $subtotal));
+    }
+
+    public static function resolveFeeAmount(float $afterDiscount, DiscountType|string $type, float $value): float
+    {
+        $type = $type instanceof DiscountType ? $type : DiscountType::from($type);
+        $value = max(0, $value);
+
+        return match ($type) {
+            DiscountType::Percentage => round($afterDiscount * (min($value, 100) / 100), 2),
+            DiscountType::Flat => round($value, 2),
+        };
     }
 
     /** @param  array<int, array<string, mixed>>  $lines */
@@ -77,6 +97,8 @@ class SyncInvoiceTotals
             (float) $invoice->tax_amount,
             (float) $invoice->discount_value,
             $invoice->discount_type,
+            (float) $invoice->fee_value,
+            $invoice->fee_type,
         );
     }
 }

@@ -40,6 +40,8 @@ export default function InvoiceForm({
         discount_value: (invoice?.discount_value as string | number) ?? 0,
         discount_reason_id: (invoice?.discount_reason_id as string) ?? '',
         tax_amount: (invoice?.tax_amount as string | number) ?? 0,
+        fee_type: (invoice?.fee_type as string) ?? 'flat',
+        fee_value: (invoice?.fee_value as string | number) ?? 0,
         notes: (invoice?.notes as string) ?? '',
         lines: initialLines,
     });
@@ -53,7 +55,13 @@ export default function InvoiceForm({
             ? Math.min(Math.round(linesSubtotal * (Math.min(discountValue, 100) / 100) * 100) / 100, linesSubtotal)
             : Math.min(discountValue, linesSubtotal);
     const tax = Math.max(Number(data.tax_amount || 0), 0);
-    const previewTotal = Math.max(0, linesSubtotal - discount) + tax;
+    const afterDiscount = Math.max(0, linesSubtotal - discount);
+    const feeValue = Math.max(Number(data.fee_value || 0), 0);
+    const fee =
+        data.fee_type === 'percentage'
+            ? Math.round(afterDiscount * (Math.min(feeValue, 100) / 100) * 100) / 100
+            : feeValue;
+    const previewTotal = afterDiscount + fee + tax;
 
     const filteredServices = clientServices.filter((s) => !data.client_id || s.client_id === data.client_id);
 
@@ -201,7 +209,7 @@ export default function InvoiceForm({
                 </div>
 
                 <div className="min-w-0 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-                    <h3 className="mb-3 text-sm font-semibold">Discount & tax</h3>
+                    <h3 className="mb-3 text-sm font-semibold">Discount, fee & tax</h3>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div className="min-w-0">
                             <label className="block text-sm font-medium">Discount type</label>
@@ -250,6 +258,35 @@ export default function InvoiceForm({
                             {errors.tax_amount && <p className="text-sm text-red-600">{errors.tax_amount}</p>}
                         </div>
                     </div>
+                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="min-w-0">
+                            <label className="block text-sm font-medium">Convenience fee type</label>
+                            <select
+                                value={data.fee_type}
+                                onChange={(e) => setData('fee_type', e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            >
+                                <option value="flat">Flat amount</option>
+                                <option value="percentage">Percentage</option>
+                            </select>
+                            {errors.fee_type && <p className="text-sm text-red-600">{errors.fee_type}</p>}
+                        </div>
+                        <div className="min-w-0">
+                            <label className="block text-sm font-medium">
+                                {data.fee_type === 'percentage' ? 'Convenience fee %' : 'Convenience fee'}
+                            </label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max={data.fee_type === 'percentage' ? 100 : undefined}
+                                value={data.fee_value}
+                                onChange={(e) => setData('fee_value', e.target.value)}
+                                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            />
+                            {errors.fee_value && <p className="text-sm text-red-600">{errors.fee_value}</p>}
+                        </div>
+                    </div>
                     <div className="mt-4 min-w-0">
                         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                             <label className="block text-sm font-medium">
@@ -291,6 +328,13 @@ export default function InvoiceForm({
                                     : ''}
                             </span>
                             <span className="shrink-0 tabular-nums">-${discount.toFixed(2)}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between gap-4 text-slate-600">
+                            <span className="min-w-0 truncate">
+                                Convenience fee
+                                {data.fee_type === 'percentage' && feeValue > 0 ? ` (${feeValue}%)` : ''}
+                            </span>
+                            <span className="shrink-0 tabular-nums">${fee.toFixed(2)}</span>
                         </div>
                         <div className="flex items-baseline justify-between gap-4 text-slate-600">
                             <span className="min-w-0 shrink">Tax</span>

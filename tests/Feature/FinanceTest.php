@@ -568,6 +568,50 @@ it('applies percentage invoice discounts', function () {
         ->and((float) $invoice->total)->toBe(180.0);
 });
 
+it('adds a convenience fee after discount and before tax', function () {
+    $user = seedFinanceUser(['invoices.view', 'invoices.create', 'invoices.update']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    (new \App\Domains\Finance\Actions\SeedDefaultDiscountReasons)->handle($user->organization_id);
+    $reason = \App\Domains\Finance\Models\DiscountReason::query()
+        ->where('organization_id', $user->organization_id)
+        ->where('code', 'loyalty')
+        ->firstOrFail();
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'issue_date' => now()->toDateString(),
+            'discount_type' => 'flat',
+            'discount_value' => 20,
+            'discount_reason_id' => $reason->id,
+            'fee_type' => 'percentage',
+            'fee_value' => 2.5,
+            'tax_amount' => 5,
+            'lines' => [
+                [
+                    'description' => 'Managed hosting',
+                    'quantity' => 1,
+                    'unit_price' => 200,
+                    'client_service_id' => null,
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->latest()
+        ->firstOrFail();
+
+    expect((float) $invoice->subtotal)->toBe(200.0)
+        ->and((float) $invoice->discount_amount)->toBe(20.0)
+        ->and($invoice->fee_type->value)->toBe('percentage')
+        ->and((float) $invoice->fee_value)->toBe(2.5)
+        ->and((float) $invoice->fee_amount)->toBe(4.5)
+        ->and((float) $invoice->tax_amount)->toBe(5.0)
+        ->and((float) $invoice->total)->toBe(189.5);
+});
+
 it('requires a discount reason when discount amount is set', function () {
     $user = seedFinanceUser(['invoices.view', 'invoices.create', 'invoices.update']);
     $client = Client::factory()->create(['organization_id' => $user->organization_id]);

@@ -120,6 +120,9 @@ class InvoiceController extends Controller
             ? ($data['discount_reason_id'] ?? null)
             : null;
         $data['tax_amount'] = $data['tax_amount'] ?? 0;
+        $data['fee_type'] = $data['fee_type'] ?? 'flat';
+        $data['fee_value'] = $data['fee_value'] ?? 0;
+        $data['fee_amount'] = 0;
         $invoice = $action->handle(null, $data, $lines);
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice created.');
@@ -144,6 +147,7 @@ class InvoiceController extends Controller
                 ...$invoice->toArray(),
                 'status' => $invoice->getRawOriginal('status'),
                 'discount_type' => $invoice->getRawOriginal('discount_type') ?? 'flat',
+                'fee_type' => $invoice->getRawOriginal('fee_type') ?? 'flat',
                 'lines' => $invoice->lines->toArray(),
                 'payments' => $invoice->payments->map(fn ($p) => [
                     ...$p->toArray(),
@@ -182,6 +186,7 @@ class InvoiceController extends Controller
                 ...$invoice->toArray(),
                 'status' => $invoice->getRawOriginal('status'),
                 'discount_type' => $invoice->getRawOriginal('discount_type') ?? 'flat',
+                'fee_type' => $invoice->getRawOriginal('fee_type') ?? 'flat',
                 'lines' => $invoice->lines->map(fn ($l) => [
                     'description' => $l->description,
                     'quantity' => $l->quantity,
@@ -208,6 +213,8 @@ class InvoiceController extends Controller
             ? ($data['discount_reason_id'] ?? null)
             : null;
         $data['tax_amount'] = $data['tax_amount'] ?? 0;
+        $data['fee_type'] = $data['fee_type'] ?? 'flat';
+        $data['fee_value'] = $data['fee_value'] ?? 0;
         $action->handle($invoice, $data, $lines);
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice updated.');

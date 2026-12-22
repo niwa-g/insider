@@ -30,6 +30,9 @@ class InvoiceFactory extends Factory
             'discount_value' => 0,
             'discount_amount' => 0,
             'tax_amount' => 0,
+            'fee_type' => DiscountType::Flat,
+            'fee_value' => 0,
+            'fee_amount' => 0,
             'total' => $subtotal,
             'currency' => 'USD',
         ];
