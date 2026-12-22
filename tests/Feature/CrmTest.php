@@ -67,6 +67,63 @@ it('creates a client', function () {
     expect(Client::query()->where('client_code', 'ACM-100')->exists())->toBeTrue();
 });
 
+it('updates a client type from the form options', function () {
+    $user = seedCrmUser();
+    $client = Client::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_type' => 'company',
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($user)
+        ->get("/clients/{$client->id}/edit")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('types.company')
+            ->where('types.company', 'Company')
+        );
+
+    $this->actingAs($user)
+        ->put("/clients/{$client->id}", [
+            'company_name' => $client->company_name,
+            'client_code' => $client->client_code,
+            'status' => 'active',
+            'client_type' => 'enterprise',
+        ])
+        ->assertRedirect();
+
+    expect($client->fresh()->client_type?->value)->toBe('enterprise');
+});
+
+it('updates a client country from the form options', function () {
+    $user = seedCrmUser();
+    $client = Client::factory()->create([
+        'organization_id' => $user->organization_id,
+        'country' => 'United States',
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($user)
+        ->get("/clients/{$client->id}/edit")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('client.country', 'US')
+            ->where('countries.LK', 'Sri Lanka')
+            ->where('countries.US', 'United States')
+        );
+
+    $this->actingAs($user)
+        ->put("/clients/{$client->id}", [
+            'company_name' => $client->company_name,
+            'client_code' => $client->client_code,
+            'status' => 'active',
+            'country' => 'LK',
+        ])
+        ->assertRedirect();
+
+    expect($client->fresh()->country)->toBe('LK');
+});
+
 it('scopes clients to the current organization', function () {
     $user = seedCrmUser();
     $otherOrg = Organization::factory()->create();

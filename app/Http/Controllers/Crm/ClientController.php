@@ -6,6 +6,7 @@ use App\Domains\Crm\Actions\CreateClient;
 use App\Domains\Crm\Actions\DeleteClient;
 use App\Domains\Crm\Actions\UpdateClient;
 use App\Domains\Crm\Enums\ClientStatus;
+use App\Domains\Crm\Enums\ClientType;
 use App\Domains\Crm\Models\Client;
 use App\Domains\Crm\Models\ClientGroup;
 use App\Domains\Crm\Models\Contact;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Crm\StoreClientRequest;
 use App\Http\Requests\Crm\UpdateClientRequest;
 use App\Models\User;
+use App\Support\Countries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,8 +33,10 @@ class ClientController extends Controller
             ->when($request->string('search')->toString(), function ($query, string $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('company_name', 'ilike', "%{$search}%")
+                        ->orWhere('trading_name', 'ilike', "%{$search}%")
                         ->orWhere('client_code', 'ilike', "%{$search}%")
-                        ->orWhere('email', 'ilike', "%{$search}%");
+                        ->orWhere('email', 'ilike', "%{$search}%")
+                        ->orWhere('website', 'ilike', "%{$search}%");
                 });
             })
             ->when($request->string('status')->toString(), fn ($q, $status) => $q->where('status', $status))
@@ -60,6 +64,8 @@ class ClientController extends Controller
         return Inertia::render('Crm/Clients/Form', [
             'client' => null,
             'statuses' => ClientStatus::options(),
+            'types' => ClientType::options(),
+            'countries' => Countries::options(),
             'groups' => ClientGroup::query()->orderBy('name')->get(['id', 'name']),
             'managers' => User::query()
                 ->where('organization_id', $request->user()?->organization_id)
@@ -137,6 +143,8 @@ class ClientController extends Controller
                 ->get(['id', 'title', 'status', 'original_name', 'created_at']),
         ];
 
+        $client->setAttribute('country', Countries::label($client->country) ?? $client->country);
+
         return Inertia::render('Crm/Clients/Show', [
             'client' => $client,
             'activities' => $activities,
@@ -169,10 +177,18 @@ class ClientController extends Controller
         $payload = $client->toArray();
         $payload['group_ids'] = $client->groups->pluck('id');
         $payload['status'] = $client->getRawOriginal('status');
+        $payload['country'] = Countries::normalize($client->country);
+
+        $countries = Countries::options();
+        if (is_string($payload['country']) && $payload['country'] !== '' && ! isset($countries[$payload['country']])) {
+            $countries[$payload['country']] = $client->country;
+        }
 
         return Inertia::render('Crm/Clients/Form', [
             'client' => $payload,
             'statuses' => ClientStatus::options(),
+            'types' => ClientType::options(),
+            'countries' => $countries,
             'groups' => ClientGroup::query()->orderBy('name')->get(['id', 'name']),
             'managers' => User::query()
                 ->where('organization_id', $request->user()?->organization_id)

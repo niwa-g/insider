@@ -109,6 +109,9 @@ export default function ClientShow({ client, activities, related, summary, can }
                         <StatusBadge status={client.status} />
                     </div>
                     <p className="mt-1 text-sm text-slate-500">
+                        {client.trading_name && client.trading_name !== client.company_name
+                            ? `${client.trading_name} · `
+                            : ''}
                         {client.client_code}
                         {client.industry ? ` · ${client.industry}` : ''}
                         {client.country ? ` · ${client.country}` : ''}
@@ -161,7 +164,21 @@ export default function ClientShow({ client, activities, related, summary, can }
                             <Item label="Type" value={client.client_type} />
                             <Item label="Email" value={client.email} />
                             <Item label="Phone" value={client.phone} />
-                            <Item label="Website" value={client.website} />
+                            <Item
+                                label="Website"
+                                value={
+                                    client.website ? (
+                                        <a
+                                            href={client.website}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="text-blue-600 hover:underline"
+                                        >
+                                            {client.website.replace(/^https?:\/\//, '')}
+                                        </a>
+                                    ) : null
+                                }
+                            />
                             <Item label="Account manager" value={client.account_manager?.name} />
                             <Item label="Address" value={client.address} />
                             <Item label="Notes" value={client.notes} />
@@ -268,7 +285,7 @@ export default function ClientShow({ client, activities, related, summary, can }
                         <Link href={`/client-services/${s.id}/edit`} className="block py-3 hover:text-blue-600">
                             <div className="font-medium">{s.name}</div>
                             <div className="text-xs text-slate-500">
-                                {[s.service_type?.name, s.status, s.billing_cycle, s.selling_price && `$${s.selling_price}`]
+                                {[s.service_type?.name, s.status, s.billing_cycle, s.selling_price && s.selling_price !== '0.00' ? s.selling_price : null]
                                     .filter(Boolean)
                                     .join(' · ')}
                             </div>
@@ -451,7 +468,7 @@ function ResourceList<T extends { id: string }>({
     );
 }
 
-function Item({ label, value }: { label: string; value?: string | null }) {
+function Item({ label, value }: { label: string; value?: ReactNode }) {
     return (
         <div>
             <dt className="text-slate-500">{label}</dt>

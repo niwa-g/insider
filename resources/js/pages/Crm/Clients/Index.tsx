@@ -12,8 +12,10 @@ import AppLayout from '@/layouts/AppLayout';
 type ClientRow = {
     id: string;
     company_name: string;
+    trading_name: string | null;
     client_code: string;
     email: string | null;
+    website: string | null;
     status: string;
     contacts_count: number;
     account_manager?: { id: number; name: string } | null;
@@ -91,7 +93,14 @@ export default function ClientsIndex({ clients, filters, statuses, can }: Props)
                                 <Link href={`/clients/${client.id}`} className="font-medium text-primary hover:underline">
                                     {client.company_name}
                                 </Link>
-                                <div className="text-xs text-muted-foreground">{client.email}</div>
+                                <div className="text-xs text-muted-foreground">
+                                    {[
+                                        client.trading_name !== client.company_name ? client.trading_name : null,
+                                        client.website?.replace(/^https?:\/\//, ''),
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </div>
                             </div>
                         ),
                     },
@@ -154,7 +163,9 @@ export default function ClientsIndex({ clients, filters, statuses, can }: Props)
                             </Link>
                             <StatusBadge status={client.status} />
                         </div>
-                        <div className="text-xs text-muted-foreground">{client.client_code}</div>
+                        <div className="text-xs text-muted-foreground">
+                            {[client.client_code, client.website?.replace(/^https?:\/\//, '')].filter(Boolean).join(' · ')}
+                        </div>
                         <div className="text-sm text-muted-foreground">{client.account_manager?.name ?? 'No manager'}</div>
                     </div>
                 )}

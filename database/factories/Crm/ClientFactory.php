@@ -3,6 +3,7 @@
 namespace Database\Factories\Crm;
 
 use App\Domains\Crm\Enums\ClientStatus;
+use App\Domains\Crm\Enums\ClientType;
 use App\Domains\Crm\Models\Client;
 use App\Domains\Identity\Models\Organization;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -24,13 +25,13 @@ class ClientFactory extends Factory
             'company_name' => $company,
             'trading_name' => $company,
             'client_code' => strtoupper(Str::random(6)),
-            'client_type' => fake()->randomElement(['enterprise', 'smb', 'startup']),
+            'client_type' => fake()->randomElement(ClientType::cases()),
             'industry' => fake()->randomElement(['Logistics', 'Retail', 'Healthcare', 'Finance']),
             'website' => fake()->url(),
             'email' => fake()->companyEmail(),
             'phone' => fake()->phoneNumber(),
             'address' => fake()->address(),
-            'country' => fake()->country(),
+            'country' => fake()->countryCode(),
             'status' => ClientStatus::Active,
             'notes' => fake()->optional()->sentence(),
         ];

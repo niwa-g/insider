@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Crm;
 
 use App\Domains\Crm\Enums\ClientStatus;
+use App\Domains\Crm\Enums\ClientType;
+use App\Support\Countries;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,6 +13,15 @@ class StoreClientRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->can('clients.create') ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->exists('country')) {
+            $this->merge([
+                'country' => Countries::normalize($this->input('country')),
+            ]);
+        }
     }
 
     /**
@@ -31,13 +42,13 @@ class StoreClientRequest extends FormRequest
                     fn ($q) => $q->where('organization_id', $organizationId)->whereNull('deleted_at')
                 ),
             ],
-            'client_type' => ['nullable', 'string', 'max:100'],
+            'client_type' => ['nullable', Rule::enum(ClientType::class)],
             'industry' => ['nullable', 'string', 'max:100'],
             'website' => ['nullable', 'url', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string'],
-            'country' => ['nullable', 'string', 'max:100'],
+            'country' => ['nullable', 'string', Rule::in(array_keys(Countries::options()))],
             'billing_information' => ['nullable', 'string'],
             'tax_information' => ['nullable', 'string'],
             'status' => ['required', Rule::enum(ClientStatus::class)],

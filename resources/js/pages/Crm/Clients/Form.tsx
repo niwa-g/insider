@@ -7,11 +7,13 @@ type Option = { id: string | number; name: string };
 type Props = {
     client: Record<string, unknown> | null;
     statuses: Record<string, string>;
+    types: Record<string, string>;
+    countries: Record<string, string>;
     groups: Option[];
     managers: Option[];
 };
 
-export default function ClientForm({ client, statuses, groups, managers }: Props) {
+export default function ClientForm({ client, statuses, types, countries, groups, managers }: Props) {
     const isEdit = Boolean(client?.id);
     const { data, setData, post, put, processing, errors } = useForm({
         company_name: (client?.company_name as string) ?? '',
@@ -91,11 +93,18 @@ export default function ClientForm({ client, statuses, groups, managers }: Props
                         </select>
                     </Field>
                     <Field label="Type" error={errors.client_type}>
-                        <input
+                        <select
                             className="field"
                             value={data.client_type}
                             onChange={(e) => setData('client_type', e.target.value)}
-                        />
+                        >
+                            <option value="">Select type</option>
+                            {Object.entries(types).map(([value, label]) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
                     </Field>
                     <Field label="Industry" error={errors.industry}>
                         <input
@@ -127,11 +136,18 @@ export default function ClientForm({ client, statuses, groups, managers }: Props
                         />
                     </Field>
                     <Field label="Country" error={errors.country}>
-                        <input
+                        <select
                             className="field"
                             value={data.country}
                             onChange={(e) => setData('country', e.target.value)}
-                        />
+                        >
+                            <option value="">Select country</option>
+                            {Object.entries(countries).map(([value, label]) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
                     </Field>
                     <Field label="Account manager" error={errors.account_manager_id}>
                         <select

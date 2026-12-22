@@ -3,6 +3,7 @@
 namespace App\Domains\Crm\Models;
 
 use App\Domains\Crm\Enums\ClientStatus;
+use App\Domains\Crm\Enums\ClientType;
 use App\Models\User;
 use App\Support\Concerns\BelongsToOrganization;
 use Database\Factories\Crm\ClientFactory;
@@ -47,6 +48,7 @@ class Client extends Model
     {
         return [
             'status' => ClientStatus::class,
+            'client_type' => ClientType::class,
         ];
     }
 
