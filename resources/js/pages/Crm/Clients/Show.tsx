@@ -287,7 +287,7 @@ export default function ClientShow({ client, activities, related, summary, can }
                     empty="No client services yet."
                     createHref={`/client-services/create?client_id=${client.id}`}
                     renderRow={(s) => (
-                        <Link href={`/client-services/${s.id}/edit`} className="block py-3 hover:text-blue-600">
+                        <Link href={`/client-services/${s.id}`} className="block py-3 hover:text-blue-600">
                             <div className="font-medium">{s.name}</div>
                             <div className="text-xs text-slate-500">
                                 {[s.service_type?.name, s.status, s.billing_cycle, s.selling_price && s.selling_price !== '0.00' ? formatServicePrice(s.selling_price, s.currency, s.selling_price_base, baseCurrency) : null]

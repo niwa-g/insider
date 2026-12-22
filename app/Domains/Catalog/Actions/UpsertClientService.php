@@ -19,6 +19,7 @@ class UpsertClientService
     public function __construct(
         private AuditLogger $auditLogger,
         private SyncRenewalFromClientService $syncRenewal,
+        private RecordClientServiceHistory $recordHistory,
     ) {}
 
     /**
@@ -63,11 +64,29 @@ class UpsertClientService
                 $service = ClientService::query()->create($data);
                 $this->auditLogger->log('client_service.created', $service, null, $service->toArray());
                 ActivityHelper::log('Client service created', $service, ['name' => $service->name]);
+                $start = $service->start_date?->toDateString() ?? now()->toDateString();
+                $this->recordHistory->handle(
+                    $service,
+                    'assigned',
+                    $start,
+                    $start,
+                    $this->recordHistory->periodEndBefore($service->renewal_date?->toDateString()),
+                );
             } else {
                 $old = $service->toArray();
                 $service->update($data);
-                $this->auditLogger->log('client_service.updated', $service, $old, $service->fresh()->toArray());
+                $fresh = $service->fresh();
+                $this->auditLogger->log('client_service.updated', $service, $old, $fresh->toArray());
                 ActivityHelper::log('Client service updated', $service);
+                if ($this->recordHistory->feeChanged($fresh, $old)) {
+                    $this->recordHistory->handle(
+                        $fresh,
+                        'price_changed',
+                        now()->toDateString(),
+                        now()->toDateString(),
+                        $this->recordHistory->periodEndBefore($fresh->renewal_date?->toDateString()),
+                    );
+                }
             }
 
             $this->syncRenewal->handle($service->fresh());

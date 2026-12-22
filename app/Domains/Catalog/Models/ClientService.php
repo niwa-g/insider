@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -97,6 +98,11 @@ class ClientService extends Model
     public function renewal(): MorphOne
     {
         return $this->morphOne(Renewal::class, 'renewable');
+    }
+
+    public function histories(): HasMany
+    {
+        return $this->hasMany(ClientServiceHistory::class)->orderBy('occurred_on')->orderBy('created_at');
     }
 
     public function vendor(): BelongsTo

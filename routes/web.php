@@ -103,8 +103,7 @@ Route::middleware(['auth', SetCurrentOrganization::class])->group(function () {
         ->parameters(['service-types' => 'service_type'])
         ->except(['show']);
     Route::resource('client-services', ClientServiceController::class)
-        ->parameters(['client-services' => 'client_service'])
-        ->except(['show']);
+        ->parameters(['client-services' => 'client_service']);
 
     Route::get('/renewals', [RenewalController::class, 'index'])->name('renewals.index');
     Route::post('/renewals/{renewal}/renew', [RenewalController::class, 'renew'])->name('renewals.renew');

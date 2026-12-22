@@ -178,10 +178,13 @@ it('marks a renewal as renewed and advances the next date', function () {
     $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
     $renewalDate = now()->addDays(5)->toDateString();
 
+    $startDate = now()->subMonths(2)->toDateString();
+
     $service = ClientService::factory()->create([
         'organization_id' => $user->organization_id,
         'client_id' => $client->id,
         'service_type_id' => $type->id,
+        'start_date' => $startDate,
         'renewal_date' => $renewalDate,
         'billing_cycle' => 'monthly',
         'status' => 'active',
@@ -196,7 +199,58 @@ it('marks a renewal as renewed and advances the next date', function () {
 
     $service->refresh();
     expect($service->renewal_date?->toDateString())
-        ->toBe(\Carbon\Carbon::parse($renewalDate)->addMonth()->toDateString());
+        ->toBe(\Carbon\Carbon::parse($renewalDate)->addMonth()->toDateString())
+        ->and($service->start_date?->toDateString())->toBe($startDate);
+});
+
+it('records fee history from the original start date', function () {
+    $user = seedCatalogUser();
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
+    $startDate = now()->subYear()->toDateString();
+
+    $this->actingAs($user)
+        ->post('/client-services', [
+            'client_id' => $client->id,
+            'service_type_id' => $type->id,
+            'name' => 'Shared Hosting',
+            'start_date' => $startDate,
+            'billing_type' => 'recurring',
+            'billing_cycle' => 'yearly',
+            'cost' => 40,
+            'selling_price' => 100,
+            'renewal_date' => now()->addDays(10)->toDateString(),
+            'status' => 'active',
+        ])
+        ->assertRedirect();
+
+    $service = ClientService::query()->where('name', 'Shared Hosting')->firstOrFail();
+
+    $this->actingAs($user)
+        ->put("/client-services/{$service->id}", [
+            'client_id' => $client->id,
+            'service_type_id' => $type->id,
+            'name' => 'Shared Hosting',
+            'start_date' => $startDate,
+            'billing_type' => 'recurring',
+            'billing_cycle' => 'yearly',
+            'cost' => 40,
+            'selling_price' => 150,
+            'renewal_date' => $service->renewal_date?->toDateString(),
+            'status' => 'active',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($user)
+        ->get("/client-services/{$service->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Finance/ClientServices/Show')
+            ->where('service.start_date', $startDate)
+            ->has('history', 2)
+            ->where('history.0.event', 'assigned')
+            ->where('history.0.occurred_on', $startDate)
+            ->where('history.1.event', 'price_changed'));
 });
 
 it('denies catalog create without permission', function () {

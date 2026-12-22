@@ -2,6 +2,7 @@
 
 namespace App\Domains\Finance\Actions;
 
+use App\Domains\Catalog\Actions\RecordClientServiceHistory;
 use App\Domains\Catalog\Enums\BillingCycle;
 use App\Domains\Catalog\Enums\ClientServiceStatus;
 use App\Domains\Catalog\Models\ClientService;
@@ -20,6 +21,7 @@ class MarkRenewalRenewed
         private SyncRenewalFromClientService $syncRenewal,
         private CreateInvoiceFromClientServices $createInvoiceFromClientServices,
         private CreateVendorBillFromClientService $createVendorBillFromClientService,
+        private RecordClientServiceHistory $recordHistory,
     ) {}
 
     /**
@@ -39,13 +41,22 @@ class MarkRenewalRenewed
             $serviceForBilling = $renewable instanceof ClientService ? $renewable : null;
 
             if ($renewable instanceof ClientService) {
+                $previousRenewal = $renewable->renewal_date?->toDateString();
                 $nextDate = $this->nextRenewalDate($renewable);
                 $renewable->update([
                     'renewal_date' => $nextDate,
-                    'start_date' => $renewable->renewal_date ?? $renewable->start_date,
                     'status' => ClientServiceStatus::Active,
                 ]);
-                $this->syncRenewal->handle($renewable->fresh());
+                $freshService = $renewable->fresh();
+                $this->syncRenewal->handle($freshService);
+                $this->recordHistory->handle(
+                    $freshService,
+                    'renewed',
+                    now()->toDateString(),
+                    $previousRenewal ?? $freshService->start_date?->toDateString(),
+                    $this->recordHistory->periodEndBefore($nextDate),
+                    $notes,
+                );
             } else {
                 $renewal->update(['status' => RenewalStatus::Renewed]);
             }

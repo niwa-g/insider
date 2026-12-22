@@ -220,13 +220,16 @@ export default function ClientServiceForm({
                     )}
                 </label>
                 <label className="block text-sm font-medium">
-                    Start date
+                    Service start date
                     <input
                         type="date"
                         className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
                         value={data.start_date}
                         onChange={(e) => setData('start_date', e.target.value)}
                     />
+                    <span className="mt-1 block text-xs font-normal text-slate-500">
+                        First billing cycle start. This stays the same on renewal.
+                    </span>
                 </label>
                 <label className="block text-sm font-medium">
                     Renewal date
@@ -309,6 +312,11 @@ export default function ClientServiceForm({
                     >
                         {processing ? 'Saving…' : isEdit ? 'Save' : 'Assign'}
                     </button>
+                    {isEdit && service?.id ? (
+                        <Link href={`/client-services/${service.id}`} className="rounded-lg px-4 py-2 text-sm text-blue-600">
+                            View history
+                        </Link>
+                    ) : null}
                     <Link href="/client-services" className="rounded-lg px-4 py-2 text-sm text-slate-600">
                         Cancel
                     </Link>

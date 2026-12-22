@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Catalog;
 
 use App\Domains\Catalog\Actions\DeleteClientService;
+use App\Domains\Catalog\Actions\EnsureClientServiceHistory;
 use App\Domains\Catalog\Actions\UpsertClientService;
 use App\Domains\Catalog\Enums\BillingCycle;
 use App\Domains\Catalog\Enums\BillingType;
@@ -83,6 +84,59 @@ class ClientServiceController extends Controller
         return redirect()
             ->route('client-services.index')
             ->with('success', 'Client service created.');
+    }
+
+    public function show(Request $request, ClientService $clientService, EnsureClientServiceHistory $ensureHistory): Response
+    {
+        $this->authorize('view', $clientService);
+
+        $ensureHistory->handle($clientService);
+
+        $clientService->load([
+            'client:id,company_name',
+            'serviceType:id,name,code',
+            'vendor:id,name',
+            'histories.changedBy:id,name',
+        ]);
+
+        return Inertia::render('Finance/ClientServices/Show', [
+            'service' => [
+                'id' => $clientService->id,
+                'name' => $clientService->name,
+                'status' => $clientService->getRawOriginal('status'),
+                'billing_type' => $clientService->getRawOriginal('billing_type'),
+                'billing_cycle' => $clientService->getRawOriginal('billing_cycle'),
+                'start_date' => $clientService->start_date?->toDateString(),
+                'end_date' => $clientService->end_date?->toDateString(),
+                'renewal_date' => $clientService->renewal_date?->toDateString(),
+                'currency' => $clientService->currency,
+                'selling_price' => $clientService->selling_price,
+                'selling_price_base' => $clientService->selling_price_base,
+                'cost' => $clientService->cost,
+                'cost_base' => $clientService->cost_base,
+                'notes' => $clientService->notes,
+                'client' => $clientService->client,
+                'service_type' => $clientService->serviceType,
+                'vendor' => $clientService->vendor,
+            ],
+            'history' => $clientService->histories->map(fn ($row) => [
+                'id' => $row->id,
+                'event' => $row->event,
+                'occurred_on' => $row->occurred_on?->toDateString(),
+                'period_start' => $row->period_start?->toDateString(),
+                'period_end' => $row->period_end?->toDateString(),
+                'currency' => $row->currency,
+                'selling_price' => $row->selling_price,
+                'selling_price_base' => $row->selling_price_base,
+                'cost' => $row->cost,
+                'cost_base' => $row->cost_base,
+                'notes' => $row->notes,
+                'changed_by' => $row->changedBy?->name,
+            ])->values(),
+            'can' => [
+                'update' => $request->user()?->can('update', $clientService) ?? false,
+            ],
+        ]);
     }
 
     public function edit(Request $request, ClientService $clientService): Response

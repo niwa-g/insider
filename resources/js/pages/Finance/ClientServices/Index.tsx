@@ -16,6 +16,7 @@ type Props = {
             selling_price: string;
             selling_price_base?: string;
             currency?: string | null;
+            start_date: string | null;
             renewal_date: string | null;
             client?: { id: string; company_name: string };
             service_type?: { id: string; name: string };
@@ -95,6 +96,7 @@ export default function ClientServicesIndex({ services, filters, clients, status
                             <th className="px-4 py-3 font-medium">Client</th>
                             <th className="px-4 py-3 font-medium">Billing</th>
                             <th className="px-4 py-3 font-medium">Price</th>
+                            <th className="px-4 py-3 font-medium">Start</th>
                             <th className="px-4 py-3 font-medium">Renewal</th>
                             <th className="px-4 py-3 font-medium">Status</th>
                             <th className="px-4 py-3 font-medium" />
@@ -105,7 +107,7 @@ export default function ClientServicesIndex({ services, filters, clients, status
                             <tr key={row.id} className="border-b border-slate-100 dark:border-slate-800">
                                 <td className="px-4 py-3">
                                     <Link
-                                        href={`/client-services/${row.id}/edit`}
+                                        href={`/client-services/${row.id}`}
                                         className="font-medium text-blue-600 hover:underline"
                                     >
                                         {row.name}
@@ -115,10 +117,12 @@ export default function ClientServicesIndex({ services, filters, clients, status
                                 <td className="px-4 py-3">{row.client?.company_name ?? '—'}</td>
                                 <td className="px-4 py-3 capitalize">{row.billing_cycle ?? '—'}</td>
                                 <td className="px-4 py-3">{formatServicePrice(row.selling_price, row.currency, row.selling_price_base, baseCurrency)}</td>
+                                <td className="px-4 py-3">{formatDate(row.start_date)}</td>
                                 <td className="px-4 py-3">{formatDate(row.renewal_date)}</td>
                                 <td className="px-4 py-3 capitalize">{row.status}</td>
                                 <td className="px-4 py-3">
                                     <RowActions
+                                        viewHref={`/client-services/${row.id}`}
                                         editHref={`/client-services/${row.id}/edit`}
                                         deleteHref={`/client-services/${row.id}`}
                                         deleteConfirm={`Delete ${row.name}?`}
