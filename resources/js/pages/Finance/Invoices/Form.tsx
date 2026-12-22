@@ -12,7 +12,7 @@ type Line = {
 type Props = {
     invoice: Record<string, unknown> | null;
     clients: Array<{ id: string; company_name: string }>;
-    clientServices: Array<{ id: string; name: string; client_id: string; selling_price?: string | number }>;
+    clientServices: Array<{ id: string; name: string; client_id: string; selling_price?: string | number; selling_price_base?: string | number }>;
     discountReasons: Array<{ id: string; name: string; code: string }>;
     preselectedClientId: string | null;
     canManageReasons: boolean;
@@ -63,7 +63,7 @@ export default function InvoiceForm({
             const svc = clientServices.find((s) => s.id === value);
             if (svc) {
                 lines[index].description = svc.name;
-                lines[index].unit_price = svc.selling_price ?? 0;
+                lines[index].unit_price = svc.selling_price_base ?? svc.selling_price ?? 0;
             }
         }
         setData('lines', lines);

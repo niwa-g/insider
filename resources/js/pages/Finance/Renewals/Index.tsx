@@ -1,5 +1,6 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export default function RenewalsIndex({ renewals, filters, statuses, counts, can }: Props) {
+    const baseCurrency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
     const [bucket, setBucket] = useState(filters.bucket ?? '30');
@@ -100,7 +102,7 @@ export default function RenewalsIndex({ renewals, filters, statuses, counts, can
                                 </td>
                                 <td className="px-4 py-3">{row.client?.company_name ?? '—'}</td>
                                 <td className="px-4 py-3">{row.renewal_date}</td>
-                                <td className="px-4 py-3">${row.selling_price}</td>
+                                <td className="px-4 py-3">{formatMoney(row.selling_price, baseCurrency)}</td>
                                 <td className="px-4 py-3 capitalize">{row.status.replace('_', ' ')}</td>
                                 <td className="px-4 py-3 text-right">
                                     {can.update && row.status !== 'renewed' && row.status !== 'cancelled' && (

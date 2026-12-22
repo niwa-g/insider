@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     Building2,
@@ -57,6 +57,7 @@ function AttentionList({ title, items, empty }: { title: string; items: Attentio
 }
 
 export default function DashboardIndex({ kpis, attention, recentAudit, userRole }: Props) {
+    const currency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
     const attentionCount =
         attention.renewals.length +
         attention.overdue_tasks.length +
@@ -81,11 +82,11 @@ export default function DashboardIndex({ kpis, attention, recentAudit, userRole 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <KpiCard label="Active clients" value={kpis.active_clients} hint={`${kpis.clients} total`} icon={Building2} />
                 <KpiCard label="Active projects" value={kpis.active_projects} icon={FolderKanban} />
-                <KpiCard label="MRR" value={formatCurrency(kpis.mrr)} icon={Wallet} />
+                <KpiCard label="MRR" value={formatCurrency(kpis.mrr, currency)} icon={Wallet} />
                 <KpiCard label="Open tickets" value={kpis.open_tickets} icon={LifeBuoy} />
-                <KpiCard label="Monthly revenue" value={formatCurrency(kpis.monthly_revenue)} icon={TrendingUp} />
-                <KpiCard label="Monthly costs" value={formatCurrency(kpis.monthly_costs)} icon={TrendingDown} />
-                <KpiCard label="Est. profit" value={formatCurrency(kpis.estimated_profit)} />
+                <KpiCard label="Monthly revenue" value={formatCurrency(kpis.monthly_revenue, currency)} icon={TrendingUp} />
+                <KpiCard label="Monthly costs" value={formatCurrency(kpis.monthly_costs, currency)} icon={TrendingDown} />
+                <KpiCard label="Est. profit" value={formatCurrency(kpis.estimated_profit, currency)} />
                 <KpiCard
                     label="Renewals (30d)"
                     value={kpis.expiring_renewals}

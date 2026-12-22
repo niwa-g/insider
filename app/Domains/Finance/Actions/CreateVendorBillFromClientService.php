@@ -21,12 +21,15 @@ class CreateVendorBillFromClientService
 
     public function handle(ClientService $service, ?Renewal $renewal = null): ?VendorBill
     {
-        if (! $service->vendor_id || (float) $service->cost <= 0) {
+        $cost = (float) ($service->cost_base ?: $service->cost);
+
+        if (! $service->vendor_id || $cost <= 0) {
             return null;
         }
 
-        return DB::transaction(function () use ($service, $renewal) {
+        return DB::transaction(function () use ($service, $renewal, $cost) {
             $vendor = $service->vendor;
+            $currency = $service->organization?->currency ?: 'LKR';
             $bill = VendorBill::query()->create([
                 'organization_id' => $service->organization_id,
                 'vendor_id' => $service->vendor_id,
@@ -36,8 +39,8 @@ class CreateVendorBillFromClientService
                 'number' => $this->nextNumber($service->organization_id),
                 'status' => VendorBillStatus::Open,
                 'description' => "Vendor cost for {$service->name}",
-                'amount' => $service->cost,
-                'currency' => 'USD',
+                'amount' => $cost,
+                'currency' => $currency,
                 'issue_date' => now()->toDateString(),
                 'due_date' => now()->addDays(14)->toDateString(),
                 'notes' => $vendor ? "Payable to {$vendor->name}" : null,
@@ -53,8 +56,8 @@ class CreateVendorBillFromClientService
                 'vendor_id' => $service->vendor_id,
                 'vendor_bill_id' => $bill->id,
                 'description' => "Cost: {$service->name}".($vendor ? " ({$vendor->name})" : ''),
-                'amount' => $service->cost,
-                'currency' => 'USD',
+                'amount' => $cost,
+                'currency' => $currency,
                 'occurred_on' => now()->toDateString(),
                 'status' => FinancialEntryStatus::Posted,
                 'created_by' => Auth::id(),

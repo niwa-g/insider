@@ -42,8 +42,8 @@ class SyncRenewalFromClientService
             'title' => $service->name,
             'renewal_type' => 'service',
             'renewal_date' => $service->renewal_date,
-            'cost' => $service->cost,
-            'selling_price' => $service->selling_price,
+            'cost' => $service->cost_base ?: $service->cost,
+            'selling_price' => $service->selling_price_base ?: $service->selling_price,
             'status' => $status,
             'owner_id' => $service->account_manager_id,
         ];

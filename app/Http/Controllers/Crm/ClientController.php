@@ -117,7 +117,7 @@ class ClientController extends Controller
             'services' => $client->services()
                 ->with('serviceType:id,name')
                 ->orderBy('name')
-                ->get(['id', 'name', 'status', 'billing_cycle', 'selling_price', 'service_type_id']),
+                ->get(['id', 'name', 'status', 'billing_cycle', 'currency', 'selling_price', 'selling_price_base', 'service_type_id']),
             'domains' => $client->domains()
                 ->orderBy('name')
                 ->get(['id', 'name', 'status', 'expires_at']),

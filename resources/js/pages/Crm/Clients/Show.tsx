@@ -1,5 +1,6 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
+import { formatServicePrice } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -42,6 +43,8 @@ type Related = {
         status: string;
         billing_cycle: string | null;
         selling_price: string;
+        selling_price_base?: string;
+        currency?: string | null;
         service_type?: { id: string; name: string };
     }>;
     domains: Array<{ id: string; name: string; status: string; expires_at: string | null }>;
@@ -92,6 +95,7 @@ function EmptyState({ message, href, linkLabel }: { message: string; href?: stri
 }
 
 export default function ClientShow({ client, activities, related, summary, can }: Props) {
+    const baseCurrency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
     const [tab, setTab] = useState<(typeof tabs)[number]>('Overview');
 
     function destroyClient() {
@@ -285,7 +289,7 @@ export default function ClientShow({ client, activities, related, summary, can }
                         <Link href={`/client-services/${s.id}/edit`} className="block py-3 hover:text-blue-600">
                             <div className="font-medium">{s.name}</div>
                             <div className="text-xs text-slate-500">
-                                {[s.service_type?.name, s.status, s.billing_cycle, s.selling_price && s.selling_price !== '0.00' ? s.selling_price : null]
+                                {[s.service_type?.name, s.status, s.billing_cycle, s.selling_price && s.selling_price !== '0.00' ? formatServicePrice(s.selling_price, s.currency, s.selling_price_base, baseCurrency) : null]
                                     .filter(Boolean)
                                     .join(' · ')}
                             </div>

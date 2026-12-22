@@ -20,6 +20,7 @@ type Organization = {
     primary_color: string | null;
     timezone: string;
     currency: string;
+    usd_lkr_rate: string | number | null;
     status: string;
     logo_url: string | null;
 };
@@ -49,7 +50,8 @@ export default function OrganizationEdit({ organization, can }: Props) {
         tax_id: organization.tax_id ?? '',
         primary_color: organization.primary_color ?? '#1a5cff',
         timezone: organization.timezone ?? 'UTC',
-        currency: organization.currency ?? 'USD',
+        currency: organization.currency ?? 'LKR',
+        usd_lkr_rate: organization.usd_lkr_rate ?? '',
         logo: null as File | null,
         remove_logo: false as boolean,
     });
@@ -188,7 +190,21 @@ export default function OrganizationEdit({ organization, can }: Props) {
                             <input className="field" value={data.timezone} disabled={!can.update} onChange={(e) => setData('timezone', e.target.value)} required />
                         </Field>
                         <Field label="Currency" error={errors.currency}>
-                            <input className="field" value={data.currency} disabled={!can.update} maxLength={3} onChange={(e) => setData('currency', e.target.value.toUpperCase())} required />
+                            <select className="field" value={data.currency} disabled={!can.update} onChange={(e) => setData('currency', e.target.value)} required>
+                                <option value="LKR">LKR</option>
+                                <option value="USD">USD</option>
+                            </select>
+                        </Field>
+                        <Field label="USD to LKR rate" error={errors.usd_lkr_rate}>
+                            <input
+                                type="number"
+                                step="0.000001"
+                                min="0"
+                                className="field"
+                                value={data.usd_lkr_rate}
+                                disabled={!can.update}
+                                onChange={(e) => setData('usd_lkr_rate', e.target.value)}
+                            />
                         </Field>
                     </div>
                 </section>

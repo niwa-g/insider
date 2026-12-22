@@ -1,5 +1,6 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { convertToBase, ENTRY_CURRENCIES, formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
         billing_cycle?: string | null;
         default_cost?: string | number;
         default_selling_price?: string | number;
+        default_currency?: string | null;
     }>;
     billingTypes: Record<string, string>;
     billingCycles: Record<string, string>;
@@ -34,6 +36,9 @@ export default function ClientServiceForm({
     preselectedClientId,
 }: Props) {
     const isEdit = Boolean(service?.id);
+    const organization = usePage<{ organization?: { currency?: string; usd_lkr_rate?: number | null } }>().props.organization;
+    const baseCurrency = organization?.currency ?? 'LKR';
+    const usdLkrRate = organization?.usd_lkr_rate ?? null;
     const { data, setData, post, put, processing, errors } = useForm({
         client_id: (service?.client_id as string) ?? preselectedClientId ?? '',
         service_type_id: (service?.service_type_id as string) ?? '',
@@ -43,6 +48,7 @@ export default function ClientServiceForm({
         renewal_date: (service?.renewal_date as string) ?? '',
         billing_type: (service?.billing_type as string) ?? 'recurring',
         billing_cycle: (service?.billing_cycle as string) ?? 'monthly',
+        currency: (service?.currency as string) ?? baseCurrency,
         cost: (service?.cost as string | number) ?? 0,
         selling_price: (service?.selling_price as string | number) ?? 0,
         provider: (service?.provider as string) ?? '',
@@ -74,7 +80,13 @@ export default function ClientServiceForm({
         if (type.default_selling_price !== undefined) {
             setData('selling_price', type.default_selling_price);
         }
+        if (type.default_currency) {
+            setData('currency', type.default_currency);
+        }
     }
+
+    const sellingBase = convertToBase(Number(data.selling_price || 0), data.currency, baseCurrency, usdLkrRate);
+    const costBase = convertToBase(Number(data.cost || 0), data.currency, baseCurrency, usdLkrRate);
 
     function submit(e: FormEvent) {
         e.preventDefault();
@@ -160,6 +172,21 @@ export default function ClientServiceForm({
                     </select>
                 </label>
                 <label className="block text-sm font-medium">
+                    Currency
+                    <select
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+                        value={data.currency}
+                        onChange={(e) => setData('currency', e.target.value)}
+                    >
+                        {ENTRY_CURRENCIES.map((currency) => (
+                            <option key={currency} value={currency}>
+                                {currency}
+                            </option>
+                        ))}
+                    </select>
+                    {errors.currency && <span className="text-sm text-red-600">{errors.currency}</span>}
+                </label>
+                <label className="block text-sm font-medium">
                     Cost
                     <input
                         type="number"
@@ -168,6 +195,11 @@ export default function ClientServiceForm({
                         value={data.cost}
                         onChange={(e) => setData('cost', e.target.value)}
                     />
+                    {data.currency !== baseCurrency && (
+                        <span className="mt-1 block text-xs text-slate-500">
+                            {costBase === null ? 'Set the USD/LKR rate in company settings.' : formatMoney(costBase, baseCurrency)}
+                        </span>
+                    )}
                 </label>
                 <label className="block text-sm font-medium">
                     Selling price
@@ -178,6 +210,13 @@ export default function ClientServiceForm({
                         value={data.selling_price}
                         onChange={(e) => setData('selling_price', e.target.value)}
                     />
+                    {data.currency !== baseCurrency && (
+                        <span className="mt-1 block text-xs text-slate-500">
+                            {sellingBase === null
+                                ? 'Set the USD/LKR rate in company settings.'
+                                : `${formatMoney(Number(data.selling_price || 0), data.currency)} = ${formatMoney(sellingBase, baseCurrency)}`}
+                        </span>
+                    )}
                 </label>
                 <label className="block text-sm font-medium">
                     Start date

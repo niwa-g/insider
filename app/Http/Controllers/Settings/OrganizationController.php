@@ -40,6 +40,7 @@ class OrganizationController extends Controller
                 'primary_color' => $organization->primary_color,
                 'timezone' => $organization->timezone,
                 'currency' => $organization->currency,
+                'usd_lkr_rate' => $organization->usd_lkr_rate,
                 'status' => $organization->status,
                 'logo_url' => $organization->logo_url,
             ],

@@ -127,7 +127,7 @@ class ProjectController extends Controller
             'client:id,company_name,client_code',
             'manager:id,name,email',
             'template:id,name',
-            'services.clientService:id,name,status,selling_price',
+            'services.clientService:id,name,status,currency,selling_price,selling_price_base',
             'tasks' => fn ($q) => $q->with('assignee:id,name')->orderBy('sort_order')->orderBy('due_date'),
         ]);
 

@@ -1,4 +1,5 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -27,7 +28,7 @@ type Props = {
         client?: { id: string; company_name: string; client_code: string };
         manager?: { id: number; name: string; email: string } | null;
         template?: { id: string; name: string } | null;
-        services?: Array<{ id: string; client_service?: { id: string; name: string; selling_price: string } }>;
+        services?: Array<{ id: string; client_service?: { id: string; name: string; selling_price: string; selling_price_base?: string } }>;
         tasks?: Task[];
     };
     stats: { tasks: number; open_tasks: number; overdue_tasks: number; services: number };
@@ -35,6 +36,8 @@ type Props = {
 };
 
 export default function ProjectShow({ project, stats, can }: Props) {
+    const baseCurrency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
+
     function destroy() {
         if (confirm(`Delete project ${project.name}?`)) {
             router.delete(`/projects/${project.id}`);
@@ -143,8 +146,8 @@ export default function ProjectShow({ project, stats, can }: Props) {
                                     <li key={row.id} className="flex justify-between gap-2">
                                         <span>{row.client_service?.name ?? 'Service'}</span>
                                         <span className="text-slate-500">
-                                            {row.client_service?.selling_price
-                                                ? `$${row.client_service.selling_price}`
+                                            {row.client_service?.selling_price_base || row.client_service?.selling_price
+                                                ? formatMoney(row.client_service.selling_price_base || row.client_service.selling_price, baseCurrency)
                                                 : ''}
                                         </span>
                                     </li>

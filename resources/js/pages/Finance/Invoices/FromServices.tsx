@@ -1,5 +1,6 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent, useMemo } from 'react';
+import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Service = {
@@ -7,6 +8,7 @@ type Service = {
     name: string;
     client_id: string;
     selling_price: string | number;
+    selling_price_base?: string | number;
     billing_cycle?: string;
 };
 
@@ -16,6 +18,7 @@ type Props = {
 };
 
 export default function InvoiceFromServices({ clients, clientServices }: Props) {
+    const baseCurrency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
     const { data, setData, post, processing, errors } = useForm({
         client_id: '',
         client_service_ids: [] as string[],
@@ -31,7 +34,7 @@ export default function InvoiceFromServices({ clients, clientServices }: Props) 
 
     const selectedTotal = services
         .filter((s) => data.client_service_ids.includes(s.id))
-        .reduce((sum, s) => sum + Number(s.selling_price || 0), 0);
+        .reduce((sum, s) => sum + Number(s.selling_price_base || s.selling_price || 0), 0);
 
     function toggleService(id: string) {
         setData(
@@ -114,7 +117,7 @@ export default function InvoiceFromServices({ clients, clientServices }: Props) 
                                         <span className="truncate text-sm">{service.name}</span>
                                     </span>
                                     <span className="shrink-0 text-sm tabular-nums">
-                                        ${Number(service.selling_price || 0).toFixed(2)}
+                                        {formatMoney(service.selling_price_base || service.selling_price, baseCurrency)}
                                     </span>
                                 </label>
                             ))}

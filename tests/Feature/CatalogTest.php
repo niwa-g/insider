@@ -107,6 +107,39 @@ it('assigns a client service and syncs a renewal', function () {
         ->and($renewal->status)->not->toBe(RenewalStatus::Cancelled);
 });
 
+it('converts a USD client service price to LKR', function () {
+    $user = seedCatalogUser();
+    $user->organization->update([
+        'currency' => 'LKR',
+        'usd_lkr_rate' => 300,
+    ]);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
+
+    $this->actingAs($user)
+        ->post('/client-services', [
+            'client_id' => $client->id,
+            'service_type_id' => $type->id,
+            'name' => 'Ark CMS Subscription',
+            'billing_type' => 'recurring',
+            'billing_cycle' => 'monthly',
+            'currency' => 'USD',
+            'cost' => 0,
+            'selling_price' => 15,
+            'status' => 'active',
+        ])
+        ->assertRedirect();
+
+    $service = ClientService::query()->where('name', 'Ark CMS Subscription')->first();
+
+    expect($service)->not->toBeNull()
+        ->and($service->currency)->toBe('USD')
+        ->and((float) $service->selling_price)->toBe(15.0)
+        ->and((float) $service->selling_price_base)->toBe(4500.0)
+        ->and((float) $service->recurring_revenue)->toBe(4500.0)
+        ->and((float) $service->fx_rate)->toBe(300.0);
+});
+
 it('scopes client services to the current organization', function () {
     $user = seedCatalogUser();
     $otherOrg = Organization::factory()->create();

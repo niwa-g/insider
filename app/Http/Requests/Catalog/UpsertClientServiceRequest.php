@@ -19,6 +19,17 @@ class UpsertClientServiceRequest extends FormRequest
             : ($this->user()?->can('client_services.create') ?? false);
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->filled('currency')) {
+            $this->merge([
+                'currency' => $this->user()?->organization_id
+                    ? (\App\Domains\Identity\Models\Organization::query()->whereKey($this->user()->organization_id)->value('currency') ?: 'LKR')
+                    : 'LKR',
+            ]);
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -31,6 +42,7 @@ class UpsertClientServiceRequest extends FormRequest
             'renewal_date' => ['nullable', 'date'],
             'billing_type' => ['required', Rule::enum(BillingType::class)],
             'billing_cycle' => ['nullable', Rule::enum(BillingCycle::class)],
+            'currency' => ['required', 'string', 'in:LKR,USD'],
             'cost' => ['required', 'numeric', 'min:0'],
             'selling_price' => ['required', 'numeric', 'min:0'],
             'provider' => ['nullable', 'string', 'max:255'],

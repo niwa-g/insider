@@ -22,6 +22,7 @@ class OrganizationFactory extends Factory
             'slug' => Str::slug($name).'-'.Str::lower(Str::random(4)),
             'timezone' => 'UTC',
             'currency' => 'USD',
+            'usd_lkr_rate' => 300,
             'status' => 'active',
         ];
     }

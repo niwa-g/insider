@@ -1,5 +1,6 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { convertToBase, ENTRY_CURRENCIES, formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -20,6 +21,9 @@ export default function ServiceTypeForm({
     owners,
 }: Props) {
     const isEdit = Boolean(serviceType?.id);
+    const organization = usePage<{ organization?: { currency?: string; usd_lkr_rate?: number | null } }>().props.organization;
+    const baseCurrency = organization?.currency ?? 'LKR';
+    const usdLkrRate = organization?.usd_lkr_rate ?? null;
     const { data, setData, post, put, processing, errors } = useForm({
         service_category_id: (serviceType?.service_category_id as string) ?? '',
         name: (serviceType?.name as string) ?? '',
@@ -29,6 +33,7 @@ export default function ServiceTypeForm({
         billing_cycle: (serviceType?.billing_cycle as string) ?? 'monthly',
         default_cost: (serviceType?.default_cost as string | number) ?? 0,
         default_selling_price: (serviceType?.default_selling_price as string | number) ?? 0,
+        default_currency: (serviceType?.default_currency as string) ?? baseCurrency,
         sla: (serviceType?.sla as string) ?? '',
         owner_id: (serviceType?.owner_id as number | string | null) ?? '',
         status: (serviceType?.status as string) ?? 'active',
@@ -110,6 +115,21 @@ export default function ServiceTypeForm({
                     </select>
                 </label>
                 <label className="block text-sm font-medium">
+                    Default currency
+                    <select
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+                        value={data.default_currency}
+                        onChange={(e) => setData('default_currency', e.target.value)}
+                    >
+                        {ENTRY_CURRENCIES.map((currency) => (
+                            <option key={currency} value={currency}>
+                                {currency}
+                            </option>
+                        ))}
+                    </select>
+                    {errors.default_currency && <span className="text-sm text-red-600">{errors.default_currency}</span>}
+                </label>
+                <label className="block text-sm font-medium">
                     Default cost
                     <input
                         type="number"
@@ -128,6 +148,16 @@ export default function ServiceTypeForm({
                         value={data.default_selling_price}
                         onChange={(e) => setData('default_selling_price', e.target.value)}
                     />
+                    {data.default_currency !== baseCurrency && (
+                        <span className="mt-1 block text-xs text-slate-500">
+                            {convertToBase(Number(data.default_selling_price || 0), data.default_currency, baseCurrency, usdLkrRate) === null
+                                ? 'Set the USD/LKR rate in company settings.'
+                                : formatMoney(
+                                    convertToBase(Number(data.default_selling_price || 0), data.default_currency, baseCurrency, usdLkrRate) ?? 0,
+                                    baseCurrency,
+                                )}
+                        </span>
+                    )}
                 </label>
                 <label className="block text-sm font-medium">
                     Owner

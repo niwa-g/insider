@@ -1,7 +1,8 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatServicePrice } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -12,6 +13,8 @@ type Props = {
             status: string;
             billing_cycle: string | null;
             selling_price: string;
+            selling_price_base?: string;
+            currency?: string | null;
             renewal_date: string | null;
             client?: { id: string; company_name: string };
             service_type?: { id: string; name: string };
@@ -25,6 +28,7 @@ type Props = {
 };
 
 export default function ClientServicesIndex({ services, filters, clients, statuses, can }: Props) {
+    const baseCurrency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
     const [clientId, setClientId] = useState(filters.client_id ?? '');
@@ -109,7 +113,7 @@ export default function ClientServicesIndex({ services, filters, clients, status
                                 </td>
                                 <td className="px-4 py-3">{row.client?.company_name ?? '—'}</td>
                                 <td className="px-4 py-3 capitalize">{row.billing_cycle ?? '—'}</td>
-                                <td className="px-4 py-3">${row.selling_price}</td>
+                                <td className="px-4 py-3">{formatServicePrice(row.selling_price, row.currency, row.selling_price_base, baseCurrency)}</td>
                                 <td className="px-4 py-3">{row.renewal_date ?? '—'}</td>
                                 <td className="px-4 py-3 capitalize">{row.status}</td>
                                 <td className="px-4 py-3">

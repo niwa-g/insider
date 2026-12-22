@@ -60,7 +60,7 @@ class ClientServiceController extends Controller
             'clients' => Client::query()->orderBy('company_name')->get(['id', 'company_name']),
             'serviceTypes' => ServiceType::query()->with('category:id,name')->orderBy('name')->get([
                 'id', 'name', 'code', 'service_category_id', 'billing_type', 'billing_cycle',
-                'default_cost', 'default_selling_price',
+                'default_cost', 'default_selling_price', 'default_currency',
             ]),
             'billingTypes' => BillingType::options(),
             'billingCycles' => BillingCycle::options(),
@@ -102,7 +102,7 @@ class ClientServiceController extends Controller
             'clients' => Client::query()->orderBy('company_name')->get(['id', 'company_name']),
             'serviceTypes' => ServiceType::query()->with('category:id,name')->orderBy('name')->get([
                 'id', 'name', 'code', 'service_category_id', 'billing_type', 'billing_cycle',
-                'default_cost', 'default_selling_price',
+                'default_cost', 'default_selling_price', 'default_currency',
             ]),
             'billingTypes' => BillingType::options(),
             'billingCycles' => BillingCycle::options(),

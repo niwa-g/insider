@@ -36,8 +36,16 @@ class Organization extends Model
         'primary_color',
         'timezone',
         'currency',
+        'usd_lkr_rate',
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'usd_lkr_rate' => 'decimal:6',
+        ];
+    }
 
     protected $appends = [
         'logo_url',

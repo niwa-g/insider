@@ -5,6 +5,7 @@ namespace App\Domains\Finance\Actions;
 use App\Domains\Catalog\Models\ClientService;
 use App\Domains\Finance\Enums\DiscountType;
 use App\Domains\Finance\Models\Invoice;
+use App\Domains\Identity\Models\Organization;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
@@ -35,13 +36,16 @@ class CreateInvoiceFromClientServices
         $lines = $services->map(fn (ClientService $service) => [
             'description' => $service->name,
             'quantity' => 1,
-            'unit_price' => $service->selling_price,
+            'unit_price' => $service->selling_price_base ?: $service->selling_price,
             'client_service_id' => $service->id,
         ])->all();
+
+        $currency = Organization::query()->whereKey($organizationId)->value('currency') ?: 'LKR';
 
         return $this->upsertInvoice->handle(null, [
             'organization_id' => $organizationId,
             'client_id' => $clientId,
+            'currency' => $currency,
             'issue_date' => $options['issue_date'] ?? now()->toDateString(),
             'due_date' => $options['due_date'] ?? now()->addDays(14)->toDateString(),
             'discount_type' => DiscountType::Flat->value,

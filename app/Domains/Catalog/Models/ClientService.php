@@ -41,8 +41,12 @@ class ClientService extends Model
         'renewal_date',
         'billing_type',
         'billing_cycle',
+        'currency',
+        'fx_rate',
         'cost',
+        'cost_base',
         'selling_price',
+        'selling_price_base',
         'recurring_revenue',
         'provider',
         'vendor_id',
@@ -60,8 +64,11 @@ class ClientService extends Model
             'renewal_date' => 'date',
             'billing_type' => BillingType::class,
             'billing_cycle' => BillingCycle::class,
+            'fx_rate' => 'decimal:6',
             'cost' => 'decimal:2',
+            'cost_base' => 'decimal:2',
             'selling_price' => 'decimal:2',
+            'selling_price_base' => 'decimal:2',
             'recurring_revenue' => 'decimal:2',
             'status' => ClientServiceStatus::class,
         ];
@@ -99,6 +106,7 @@ class ClientService extends Model
 
     public function margin(): float
     {
-        return (float) $this->selling_price - (float) $this->cost;
+        return (float) ($this->selling_price_base ?: $this->selling_price)
+            - (float) ($this->cost_base ?: $this->cost);
     }
 }

@@ -30,6 +30,7 @@ class ServiceTypeFactory extends Factory
             'billing_cycle' => BillingCycle::Monthly,
             'default_cost' => fake()->randomFloat(2, 10, 200),
             'default_selling_price' => fake()->randomFloat(2, 50, 500),
+            'default_currency' => 'USD',
             'status' => ServiceStatus::Active,
         ];
     }

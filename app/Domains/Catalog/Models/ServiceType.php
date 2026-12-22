@@ -35,6 +35,7 @@ class ServiceType extends Model
         'billing_cycle',
         'default_cost',
         'default_selling_price',
+        'default_currency',
         'sla',
         'owner_id',
         'status',

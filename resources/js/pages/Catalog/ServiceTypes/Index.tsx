@@ -1,7 +1,8 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
+import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
             billing_type: string;
             billing_cycle: string | null;
             default_selling_price: string;
+            default_currency?: string | null;
             status: string;
             category?: { id: string; name: string };
         }>;
@@ -24,6 +26,7 @@ type Props = {
 };
 
 export default function ServiceTypesIndex({ serviceTypes, filters, categories, can }: Props) {
+    const baseCurrency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
     const [search, setSearch] = useState(filters.search ?? '');
     const [categoryId, setCategoryId] = useState(filters.category_id ?? '');
 
@@ -97,7 +100,7 @@ export default function ServiceTypesIndex({ serviceTypes, filters, categories, c
                                     {type.billing_type.replace('_', ' ')}
                                     {type.billing_cycle ? ` / ${type.billing_cycle}` : ''}
                                 </td>
-                                <td className="px-4 py-3">${type.default_selling_price}</td>
+                                <td className="px-4 py-3">{formatMoney(type.default_selling_price, type.default_currency || baseCurrency)}</td>
                                 <td className="px-4 py-3 capitalize">{type.status}</td>
                                 <td className="px-4 py-3">
                                     <RowActions

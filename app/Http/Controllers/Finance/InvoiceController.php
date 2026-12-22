@@ -66,7 +66,7 @@ class InvoiceController extends Controller
         return Inertia::render('Finance/Invoices/Form', [
             'invoice' => null,
             'clients' => Client::query()->orderBy('company_name')->get(['id', 'company_name']),
-            'clientServices' => ClientService::query()->orderBy('name')->get(['id', 'name', 'client_id', 'selling_price']),
+            'clientServices' => ClientService::query()->orderBy('name')->get(['id', 'name', 'client_id', 'selling_price', 'selling_price_base', 'currency']),
             'discountReasons' => $this->activeDiscountReasons(),
             'preselectedClientId' => $request->string('client_id')->toString() ?: null,
             'canManageReasons' => $request->user()?->can('create', DiscountReason::class) ?? false,
@@ -81,7 +81,7 @@ class InvoiceController extends Controller
             'clients' => Client::query()->orderBy('company_name')->get(['id', 'company_name']),
             'clientServices' => ClientService::query()
                 ->orderBy('name')
-                ->get(['id', 'name', 'client_id', 'selling_price', 'billing_cycle']),
+                ->get(['id', 'name', 'client_id', 'selling_price', 'selling_price_base', 'currency', 'billing_cycle']),
         ]);
     }
 
@@ -190,7 +190,7 @@ class InvoiceController extends Controller
                 ])->all(),
             ],
             'clients' => Client::query()->orderBy('company_name')->get(['id', 'company_name']),
-            'clientServices' => ClientService::query()->orderBy('name')->get(['id', 'name', 'client_id', 'selling_price']),
+            'clientServices' => ClientService::query()->orderBy('name')->get(['id', 'name', 'client_id', 'selling_price', 'selling_price_base', 'currency']),
             'discountReasons' => $this->activeDiscountReasons(),
             'preselectedClientId' => null,
             'canManageReasons' => request()->user()?->can('create', DiscountReason::class) ?? false,

@@ -12,6 +12,13 @@ class UpdateOrganizationRequest extends FormRequest
         return $this->user()?->can('settings.view') ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->input('usd_lkr_rate') === '') {
+            $this->merge(['usd_lkr_rate' => null]);
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -39,7 +46,8 @@ class UpdateOrganizationRequest extends FormRequest
             'tax_id' => ['nullable', 'string', 'max:80'],
             'primary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'timezone' => ['required', 'timezone'],
-            'currency' => ['required', 'string', 'size:3'],
+            'currency' => ['required', 'string', 'size:3', 'in:LKR,USD'],
+            'usd_lkr_rate' => ['nullable', 'numeric', 'gt:0'],
             'logo' => ['nullable', 'image', 'max:2048'],
             'remove_logo' => ['sometimes', 'boolean'],
         ];

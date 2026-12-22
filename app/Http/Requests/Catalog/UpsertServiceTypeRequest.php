@@ -19,6 +19,17 @@ class UpsertServiceTypeRequest extends FormRequest
             : ($this->user()?->can('service_catalog.create') ?? false);
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->filled('default_currency')) {
+            $this->merge([
+                'default_currency' => $this->user()?->organization_id
+                    ? (\App\Domains\Identity\Models\Organization::query()->whereKey($this->user()->organization_id)->value('currency') ?: 'LKR')
+                    : 'LKR',
+            ]);
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -31,6 +42,7 @@ class UpsertServiceTypeRequest extends FormRequest
             'billing_cycle' => ['nullable', Rule::enum(BillingCycle::class)],
             'default_cost' => ['required', 'numeric', 'min:0'],
             'default_selling_price' => ['required', 'numeric', 'min:0'],
+            'default_currency' => ['required', 'string', 'in:LKR,USD'],
             'sla' => ['nullable', 'string', 'max:255'],
             'owner_id' => ['nullable', 'exists:users,id'],
             'status' => ['required', Rule::enum(ServiceStatus::class)],
