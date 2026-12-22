@@ -612,6 +612,38 @@ it('adds a convenience fee after discount and before tax', function () {
         ->and((float) $invoice->total)->toBe(189.5);
 });
 
+it('stores the selected invoice currency', function () {
+    $user = seedFinanceUser(['invoices.view', 'invoices.create']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'currency' => 'LKR',
+            'issue_date' => now()->toDateString(),
+            'discount_type' => 'flat',
+            'discount_value' => 0,
+            'tax_amount' => 0,
+            'lines' => [
+                [
+                    'description' => 'Managed hosting',
+                    'quantity' => 1,
+                    'unit_price' => 15000,
+                    'client_service_id' => null,
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->latest()
+        ->firstOrFail();
+
+    expect($invoice->currency)->toBe('LKR')
+        ->and((float) $invoice->total)->toBe(15000.0);
+});
+
 it('requires a discount reason when discount amount is set', function () {
     $user = seedFinanceUser(['invoices.view', 'invoices.create', 'invoices.update']);
     $client = Client::factory()->create(['organization_id' => $user->organization_id]);

@@ -30,6 +30,32 @@ export function convertToBase(
     return null;
 }
 
+export function convertCurrency(
+    amount: number,
+    from: string,
+    to: string,
+    base: string,
+    usdLkrRate: number | null | undefined,
+): number | null {
+    const source = from.toUpperCase();
+    const target = to.toUpperCase();
+
+    if (source === target) {
+        return roundMoney(amount);
+    }
+
+    const inBase = convertToBase(amount, source, base, usdLkrRate);
+    if (inBase === null) {
+        return null;
+    }
+
+    if (target === base.toUpperCase()) {
+        return inBase;
+    }
+
+    return convertToBase(inBase, base, target, usdLkrRate);
+}
+
 export function formatMoney(amount: number | string | null | undefined, currency: string): string {
     return `${currency} ${Number(amount || 0).toFixed(2)}`;
 }

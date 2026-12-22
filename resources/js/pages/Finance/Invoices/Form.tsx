@@ -1,6 +1,7 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { toDateInput } from '@/lib/datetime';
+import { convertCurrency, ENTRY_CURRENCIES, formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Line = {
@@ -10,10 +11,19 @@ type Line = {
     client_service_id: string;
 };
 
+type ServiceOption = {
+    id: string;
+    name: string;
+    client_id: string;
+    selling_price?: string | number;
+    selling_price_base?: string | number;
+    currency?: string | null;
+};
+
 type Props = {
     invoice: Record<string, unknown> | null;
     clients: Array<{ id: string; company_name: string }>;
-    clientServices: Array<{ id: string; name: string; client_id: string; selling_price?: string | number; selling_price_base?: string | number }>;
+    clientServices: ServiceOption[];
     discountReasons: Array<{ id: string; name: string; code: string }>;
     preselectedClientId: string | null;
     canManageReasons: boolean;
@@ -28,12 +38,17 @@ export default function InvoiceForm({
     canManageReasons = false,
 }: Props) {
     const isEdit = Boolean(invoice?.id);
+    const organization = usePage<{ organization?: { currency?: string; usd_lkr_rate?: number | null } }>().props.organization;
+    const baseCurrency = organization?.currency ?? 'LKR';
+    const usdLkrRate = organization?.usd_lkr_rate ?? null;
+    const initialCurrency = ((invoice?.currency as string) || baseCurrency).toUpperCase();
     const initialLines = (invoice?.lines as Line[] | undefined) ?? [
         { description: '', quantity: 1, unit_price: 0, client_service_id: '' },
     ];
 
     const { data, setData, post, put, processing, errors } = useForm({
         client_id: (invoice?.client_id as string) ?? preselectedClientId ?? '',
+        currency: initialCurrency,
         issue_date: toDateInput(invoice?.issue_date as string) || new Date().toISOString().slice(0, 10),
         due_date: toDateInput(invoice?.due_date as string),
         discount_type: (invoice?.discount_type as string) ?? 'flat',
@@ -64,6 +79,32 @@ export default function InvoiceForm({
     const previewTotal = afterDiscount + fee + tax;
 
     const filteredServices = clientServices.filter((s) => !data.client_id || s.client_id === data.client_id);
+    const money = (amount: number) => formatMoney(amount, data.currency);
+
+    function servicePrice(svc: ServiceOption, currency: string): number {
+        const serviceCurrency = (svc.currency || baseCurrency).toUpperCase();
+        const entered = Number(svc.selling_price || 0);
+        if (serviceCurrency === currency) {
+            return entered;
+        }
+        const converted = convertCurrency(entered, serviceCurrency, currency, baseCurrency, usdLkrRate);
+        if (converted !== null) {
+            return converted;
+        }
+        return Number(svc.selling_price_base ?? svc.selling_price ?? 0);
+    }
+
+    function changeCurrency(next: string) {
+        const lines = data.lines.map((line) => {
+            const svc = line.client_service_id ? clientServices.find((s) => s.id === line.client_service_id) : null;
+            if (svc) {
+                return { ...line, unit_price: servicePrice(svc, next) };
+            }
+            const converted = convertCurrency(Number(line.unit_price || 0), data.currency, next, baseCurrency, usdLkrRate);
+            return converted === null ? line : { ...line, unit_price: converted };
+        });
+        setData({ ...data, currency: next, lines });
+    }
 
     function updateLine(index: number, field: keyof Line, value: string | number) {
         const lines = [...data.lines];
@@ -71,8 +112,12 @@ export default function InvoiceForm({
         if (field === 'client_service_id' && value) {
             const svc = clientServices.find((s) => s.id === value);
             if (svc) {
+                const otherFilled = data.lines.some((line, i) => i !== index && (line.client_service_id || line.description || Number(line.unit_price)));
+                const nextCurrency = otherFilled ? data.currency : (svc.currency || data.currency).toUpperCase();
                 lines[index].description = svc.name;
-                lines[index].unit_price = svc.selling_price_base ?? svc.selling_price ?? 0;
+                lines[index].unit_price = servicePrice(svc, nextCurrency);
+                setData({ ...data, currency: nextCurrency, lines });
+                return;
             }
         }
         setData('lines', lines);
@@ -111,6 +156,20 @@ export default function InvoiceForm({
                         ))}
                     </select>
                     {errors.client_id && <p className="text-sm text-red-600">{errors.client_id}</p>}
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium">Currency</label>
+                    <select
+                        value={data.currency}
+                        onChange={(e) => changeCurrency(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                    >
+                        {ENTRY_CURRENCIES.map((currency) => (
+                            <option key={currency} value={currency}>{currency}</option>
+                        ))}
+                    </select>
+                    {errors.currency && <p className="text-sm text-red-600">{errors.currency}</p>}
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -197,7 +256,7 @@ export default function InvoiceForm({
                                         <div className="col-span-2 min-w-0 sm:col-span-1">
                                             <label className="block text-xs font-medium text-slate-500">Line total</label>
                                             <div className="mt-1 truncate rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-right text-sm font-medium tabular-nums dark:border-slate-800 dark:bg-slate-950">
-                                                ${lineTotal.toFixed(2)}
+                                                {money(lineTotal)}
                                             </div>
                                         </div>
                                     </div>
@@ -318,7 +377,7 @@ export default function InvoiceForm({
                     <div className="mt-4 space-y-2 text-sm">
                         <div className="flex items-baseline justify-between gap-4 text-slate-600">
                             <span className="min-w-0 shrink">Subtotal</span>
-                            <span className="shrink-0 tabular-nums">${linesSubtotal.toFixed(2)}</span>
+                            <span className="shrink-0 tabular-nums">{money(linesSubtotal)}</span>
                         </div>
                         <div className="flex items-baseline justify-between gap-4 text-slate-600">
                             <span className="min-w-0 truncate">
@@ -327,22 +386,22 @@ export default function InvoiceForm({
                                     ? ` (${discountValue}%)`
                                     : ''}
                             </span>
-                            <span className="shrink-0 tabular-nums">-${discount.toFixed(2)}</span>
+                            <span className="shrink-0 tabular-nums">-{money(discount)}</span>
                         </div>
                         <div className="flex items-baseline justify-between gap-4 text-slate-600">
                             <span className="min-w-0 truncate">
                                 Convenience fee
                                 {data.fee_type === 'percentage' && feeValue > 0 ? ` (${feeValue}%)` : ''}
                             </span>
-                            <span className="shrink-0 tabular-nums">${fee.toFixed(2)}</span>
+                            <span className="shrink-0 tabular-nums">{money(fee)}</span>
                         </div>
                         <div className="flex items-baseline justify-between gap-4 text-slate-600">
                             <span className="min-w-0 shrink">Tax</span>
-                            <span className="shrink-0 tabular-nums">${tax.toFixed(2)}</span>
+                            <span className="shrink-0 tabular-nums">{money(tax)}</span>
                         </div>
                         <div className="flex items-baseline justify-between gap-4 border-t border-slate-200 pt-2 font-semibold dark:border-slate-700">
                             <span className="min-w-0 shrink">Total</span>
-                            <span className="shrink-0 tabular-nums">${previewTotal.toFixed(2)}</span>
+                            <span className="shrink-0 tabular-nums">{money(previewTotal)}</span>
                         </div>
                     </div>
                 </div>

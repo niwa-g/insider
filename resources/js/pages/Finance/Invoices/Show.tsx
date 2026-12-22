@@ -1,6 +1,7 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { formatDate } from '@/lib/datetime';
+import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Line = {
@@ -38,6 +39,7 @@ type Props = {
         fee_value: string;
         fee_amount: string;
         total: string;
+        currency?: string | null;
         notes: string | null;
         amount_paid: number;
         balance_due: number;
@@ -59,6 +61,9 @@ type Props = {
 };
 
 export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
+    const baseCurrency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
+    const currency = invoice.currency || baseCurrency;
+    const money = (amount: number | string | null | undefined) => formatMoney(amount, currency);
     const canPay = can.update && (invoice.status === 'sent' || invoice.status === 'overdue') && invoice.balance_due > 0;
     const { data, setData, post, processing, errors, reset } = useForm({
         amount: invoice.balance_due > 0 ? String(invoice.balance_due) : '',
@@ -127,11 +132,11 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Amount paid</p>
-                    <p className="font-medium tabular-nums">${Number(invoice.amount_paid).toFixed(2)}</p>
+                    <p className="font-medium tabular-nums">{money(invoice.amount_paid)}</p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Balance due</p>
-                    <p className="font-medium tabular-nums">${Number(invoice.balance_due).toFixed(2)}</p>
+                    <p className="font-medium tabular-nums">{money(invoice.balance_due)}</p>
                 </div>
             </div>
 
@@ -156,8 +161,8 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                             <tr key={line.id} className="border-t border-slate-200 dark:border-slate-800">
                                 <td className="max-w-0 truncate px-4 py-2">{line.description}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">{line.quantity}</td>
-                                <td className="px-4 py-2 text-right tabular-nums">${Number(line.unit_price).toFixed(2)}</td>
-                                <td className="px-4 py-2 text-right tabular-nums">${Number(line.line_total).toFixed(2)}</td>
+                                <td className="px-4 py-2 text-right tabular-nums">{money(line.unit_price)}</td>
+                                <td className="px-4 py-2 text-right tabular-nums">{money(line.line_total)}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -167,7 +172,7 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
             <div className="mt-4 ml-auto w-full max-w-xs space-y-2 text-sm">
                 <div className="flex items-baseline justify-between gap-4">
                     <span className="text-slate-500">Subtotal</span>
-                    <span className="shrink-0 tabular-nums">${Number(invoice.subtotal).toFixed(2)}</span>
+                    <span className="shrink-0 tabular-nums">{money(invoice.subtotal)}</span>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                     <span className="min-w-0 text-slate-500">
@@ -179,7 +184,7 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                             {invoice.discount_reason?.name ? ` · ${invoice.discount_reason.name}` : ''}
                         </span>
                     </span>
-                    <span className="shrink-0 tabular-nums">-${Number(invoice.discount_amount ?? 0).toFixed(2)}</span>
+                    <span className="shrink-0 tabular-nums">-{money(invoice.discount_amount)}</span>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                     <span className="min-w-0 text-slate-500">
@@ -190,15 +195,15 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                                 : 'flat'}
                         </span>
                     </span>
-                    <span className="shrink-0 tabular-nums">${Number(invoice.fee_amount ?? 0).toFixed(2)}</span>
+                    <span className="shrink-0 tabular-nums">{money(invoice.fee_amount)}</span>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
                     <span className="text-slate-500">Tax</span>
-                    <span className="shrink-0 tabular-nums">${Number(invoice.tax_amount).toFixed(2)}</span>
+                    <span className="shrink-0 tabular-nums">{money(invoice.tax_amount)}</span>
                 </div>
                 <div className="flex items-baseline justify-between gap-4 border-t border-slate-200 pt-2 font-semibold dark:border-slate-700">
                     <span>Total</span>
-                    <span className="shrink-0 tabular-nums">${Number(invoice.total).toFixed(2)}</span>
+                    <span className="shrink-0 tabular-nums">{money(invoice.total)}</span>
                 </div>
             </div>
 
@@ -278,7 +283,7 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                                 {invoice.payments.map((payment) => (
                                     <li key={payment.id} className="flex items-start justify-between gap-3 border-b border-slate-100 pb-2 dark:border-slate-800">
                                         <div className="min-w-0">
-                                            <p className="font-medium tabular-nums">${Number(payment.amount).toFixed(2)}</p>
+                                            <p className="font-medium tabular-nums">{money(payment.amount)}</p>
                                             <p className="text-xs capitalize text-slate-500">
                                                 {payment.method.replace('_', ' ')} · {formatDate(payment.paid_on)}
                                                 {payment.reference ? ` · ${payment.reference}` : ''}
@@ -293,7 +298,7 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                                 <p className="mb-1 text-xs font-medium text-slate-500">Linked revenue</p>
                                 {invoice.revenue_entries.map((entry) => (
                                     <p key={entry.id} className="text-sm">
-                                        {entry.description} · ${Number(entry.amount).toFixed(2)}
+                                        {entry.description} · {money(entry.amount)}
                                         <span className="ml-1 capitalize text-slate-500">({entry.status})</span>
                                     </p>
                                 ))}

@@ -9,6 +9,7 @@ type Service = {
     client_id: string;
     selling_price: string | number;
     selling_price_base?: string | number;
+    currency?: string | null;
     billing_cycle?: string;
 };
 
@@ -94,7 +95,7 @@ export default function InvoiceFromServices({ clients, clientServices }: Props) 
                     <div className="mb-2 flex items-center justify-between">
                         <label className="text-sm font-medium">Client services</label>
                         <span className="text-sm tabular-nums text-slate-500">
-                            Selected: ${selectedTotal.toFixed(2)}
+                            Selected: {formatMoney(selectedTotal, baseCurrency)}
                         </span>
                     </div>
                     {!data.client_id ? (

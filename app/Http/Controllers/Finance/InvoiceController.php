@@ -123,6 +123,7 @@ class InvoiceController extends Controller
         $data['fee_type'] = $data['fee_type'] ?? 'flat';
         $data['fee_value'] = $data['fee_value'] ?? 0;
         $data['fee_amount'] = 0;
+        $data['currency'] = $data['currency'] ?? 'LKR';
         $invoice = $action->handle(null, $data, $lines);
 
         return redirect()->route('invoices.show', $invoice)->with('success', 'Invoice created.');

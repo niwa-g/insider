@@ -1,8 +1,9 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import { formatDate } from '@/lib/datetime';
+import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Invoice = {
@@ -12,6 +13,7 @@ type Invoice = {
     issue_date: string;
     due_date: string | null;
     total: string;
+    currency?: string | null;
     client?: { id: string; company_name: string };
 };
 
@@ -24,6 +26,7 @@ type Props = {
 };
 
 export default function InvoicesIndex({ invoices, filters, statuses, clients, can }: Props) {
+    const baseCurrency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
     const [status, setStatus] = useState(filters.status ?? '');
     const [clientId, setClientId] = useState(filters.client_id ?? '');
 
@@ -89,7 +92,7 @@ export default function InvoicesIndex({ invoices, filters, statuses, clients, ca
                                 <td className="px-4 py-2">{inv.client?.company_name}</td>
                                 <td className="px-4 py-2">{formatDate(inv.issue_date)}</td>
                                 <td className="px-4 py-2">{formatDate(inv.due_date)}</td>
-                                <td className="px-4 py-2 text-right">${Number(inv.total).toFixed(2)}</td>
+                                <td className="px-4 py-2 text-right">{formatMoney(inv.total, inv.currency || baseCurrency)}</td>
                                 <td className="px-4 py-2 capitalize">{inv.status}</td>
                                 <td className="px-4 py-2">
                                     <RowActions

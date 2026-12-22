@@ -27,6 +27,7 @@ class UpsertInvoiceRequest extends FormRequest
 
         return [
             'client_id' => ['required', 'ulid', 'exists:clients,id'],
+            'currency' => ['required', 'string', 'in:LKR,USD'],
             'issue_date' => ['required', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:issue_date'],
             'discount_type' => ['required', Rule::enum(DiscountType::class)],
@@ -63,7 +64,12 @@ class UpsertInvoiceRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $orgCurrency = $this->user()?->organization_id
+            ? (\App\Domains\Identity\Models\Organization::query()->whereKey($this->user()->organization_id)->value('currency') ?: 'LKR')
+            : 'LKR';
+
         $this->merge([
+            'currency' => strtoupper((string) $this->input('currency', $orgCurrency)),
             'discount_type' => $this->input('discount_type', DiscountType::Flat->value),
             'discount_value' => $this->input('discount_value', 0),
             'fee_type' => $this->input('fee_type', DiscountType::Flat->value),
