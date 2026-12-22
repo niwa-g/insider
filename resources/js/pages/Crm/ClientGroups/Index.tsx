@@ -1,15 +1,23 @@
-import { Link, router } from '@inertiajs/react';
-import AppLayout from '../../../layouts/AppLayout';
+import { Link } from '@inertiajs/react';
+import { FolderKanban, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { DataTable, PaginationLinks } from '@/components/ui/data-table';
+import { EmptyState, PageHeader } from '@/components/ui/page';
+import { RowActions } from '@/components/ui/row-actions';
+import AppLayout from '@/layouts/AppLayout';
+
+type GroupRow = {
+    id: string;
+    name: string;
+    code: string | null;
+    color: string | null;
+    clients_count: number;
+};
 
 type Props = {
     groups: {
-        data: Array<{
-            id: string;
-            name: string;
-            code: string | null;
-            color: string | null;
-            clients_count: number;
-        }>;
+        data: GroupRow[];
+        links?: Array<{ url: string | null; label: string; active: boolean }>;
     };
     can: { create: boolean };
 };
@@ -17,49 +25,77 @@ type Props = {
 export default function ClientGroupsIndex({ groups, can }: Props) {
     return (
         <AppLayout title="Client groups">
-            <div className="mb-4 flex justify-end">
-                {can.create && (
-                    <Link
-                        href="/client-groups/create"
-                        className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white"
-                    >
-                        New group
-                    </Link>
-                )}
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {groups.data.map((group) => (
-                    <div
-                        key={group.id}
-                        className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
-                    >
-                        <div className="flex items-start justify-between gap-2">
-                            <div>
-                                <h3 className="font-semibold">{group.name}</h3>
-                                <p className="text-xs text-slate-500">{group.code ?? 'No code'}</p>
-                            </div>
-                            <span className="text-sm text-slate-500">{group.clients_count} clients</span>
-                        </div>
-                        <div className="mt-3 flex gap-2 text-sm">
-                            <Link href={`/client-groups/${group.id}/edit`} className="text-blue-600">
-                                Edit
+            <PageHeader
+                title="Client groups"
+                description="Organize clients into logical groups."
+                breadcrumbs={[{ label: 'Workspace' }, { label: 'Client groups' }]}
+                actions={
+                    can.create ? (
+                        <Button asChild>
+                            <Link href="/client-groups/create">
+                                <Plus className="h-4 w-4" />
+                                New group
                             </Link>
-                            <button
-                                type="button"
-                                className="text-rose-600"
-                                onClick={() => {
-                                    if (confirm(`Delete ${group.name}?`)) {
-                                        router.delete(`/client-groups/${group.id}`);
-                                    }
-                                }}
-                            >
-                                Delete
-                            </button>
-                        </div>
-                    </div>
-                ))}
-            </div>
+                        </Button>
+                    ) : null
+                }
+            />
+
+            <DataTable
+                columns={[
+                    {
+                        key: 'name',
+                        header: 'Name',
+                        cell: (group) => (
+                            <div className="flex items-center gap-2 font-medium">
+                                {group.color && (
+                                    <span
+                                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                        style={{ backgroundColor: group.color }}
+                                    />
+                                )}
+                                <span>{group.name}</span>
+                            </div>
+                        ),
+                    },
+                    {
+                        key: 'code',
+                        header: 'Code',
+                        cell: (group) => (
+                            <span className="font-mono text-xs text-muted-foreground">
+                                {group.code ?? '—'}
+                            </span>
+                        ),
+                    },
+                    {
+                        key: 'clients',
+                        header: 'Clients',
+                        cell: (group) => <span className="tabular-nums">{group.clients_count}</span>,
+                    },
+                    {
+                        key: 'actions',
+                        header: '',
+                        cell: (group) => (
+                            <RowActions
+                                editHref={`/client-groups/${group.id}/edit`}
+                                deleteHref={`/client-groups/${group.id}`}
+                                deleteConfirm={`Delete ${group.name}?`}
+                            />
+                        ),
+                    },
+                ]}
+                rows={groups.data}
+                rowKey={(group) => group.id}
+                empty={
+                    <EmptyState
+                        icon={FolderKanban}
+                        title="No client groups yet"
+                        description="Create a group to segment your clients."
+                    />
+                }
+            />
+
+            {groups.links && <PaginationLinks links={groups.links} />}
         </AppLayout>
     );
 }

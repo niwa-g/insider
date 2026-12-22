@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -28,13 +29,14 @@ export default function Index({ articles, filters, can }: Props) {
             </div>
             <div className="overflow-hidden rounded-xl border dark:border-slate-800">
                 <table className="min-w-full text-sm">
-                    <thead className="bg-slate-50 dark:bg-slate-950"><tr><th className="px-4 py-3 text-left">Title</th><th className="px-4 py-3 text-left">Category</th><th className="px-4 py-3 text-left">Status</th></tr></thead>
+                    <thead className="bg-slate-50 dark:bg-slate-950"><tr><th className="px-4 py-3 text-left">Title</th><th className="px-4 py-3 text-left">Category</th><th className="px-4 py-3 text-left">Status</th><th className="px-4 py-3 text-left" /></tr></thead>
                     <tbody>
                         {articles.data.map((a) => (
                             <tr key={a.id} className="border-t dark:border-slate-800">
                                 <td className="px-4 py-3"><Link href={`/knowledge-articles/${a.id}`} className="font-medium text-blue-600 hover:underline">{String(a.title)}</Link></td>
                                 <td className="px-4 py-3">{a.category?.name ?? '—'}</td>
                                 <td className="px-4 py-3">{a.status ? <StatusBadge status={String(a.status)} /> : '—'}</td>
+                                <td className="px-4 py-3"><RowActions viewHref={`/knowledge-articles/${a.id}`} editHref={`/knowledge-articles/${a.id}/edit`} deleteHref={`/knowledge-articles/${a.id}`} /></td>
                             </tr>
                         ))}
                     </tbody>

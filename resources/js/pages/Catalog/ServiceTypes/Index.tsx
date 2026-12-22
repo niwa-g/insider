@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -74,6 +75,7 @@ export default function ServiceTypesIndex({ serviceTypes, filters, categories, c
                             <th className="px-4 py-3 font-medium">Billing</th>
                             <th className="px-4 py-3 font-medium">Price</th>
                             <th className="px-4 py-3 font-medium">Status</th>
+                            <th className="px-4 py-3 font-medium" />
                         </tr>
                     </thead>
                     <tbody>
@@ -95,6 +97,13 @@ export default function ServiceTypesIndex({ serviceTypes, filters, categories, c
                                 </td>
                                 <td className="px-4 py-3">${type.default_selling_price}</td>
                                 <td className="px-4 py-3 capitalize">{type.status}</td>
+                                <td className="px-4 py-3">
+                                    <RowActions
+                                        editHref={`/service-types/${type.id}/edit`}
+                                        deleteHref={`/service-types/${type.id}`}
+                                        deleteConfirm={`Delete ${type.name}?`}
+                                    />
+                                </td>
                             </tr>
                         ))}
                     </tbody>

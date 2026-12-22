@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -86,12 +87,16 @@ export default function RulesIndex({ rules, filters, triggers, can }: Props) {
                                     {rule.last_status ? ` (${rule.last_status})` : ''}
                                 </td>
                                 <td className="px-4 py-3">
-                                    <div className="flex gap-2">
-                                        <button type="button" onClick={() => toggle(rule.id)} className="text-slate-600 hover:underline">
+                                    <div className="flex items-center justify-end gap-2">
+                                        <button type="button" onClick={() => toggle(rule.id)} className="text-xs font-medium text-slate-600 hover:underline">
                                             {rule.is_enabled ? 'Disable' : 'Enable'}
                                         </button>
-                                        <button type="button" onClick={() => runNow(rule.id)} className="text-blue-600 hover:underline">Run now</button>
-                                        <Link href={`/automation/rules/${rule.id}/edit`} className="text-blue-600">Edit</Link>
+                                        <button type="button" onClick={() => runNow(rule.id)} className="text-xs font-medium text-blue-600 hover:underline">Run now</button>
+                                        <RowActions
+                                            viewHref={`/automation/rules/${rule.id}`}
+                                            editHref={`/automation/rules/${rule.id}/edit`}
+                                            deleteHref={`/automation/rules/${rule.id}`}
+                                        />
                                     </div>
                                 </td>
                             </tr>

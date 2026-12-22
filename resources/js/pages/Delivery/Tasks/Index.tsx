@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -237,6 +238,7 @@ export default function TasksIndex({
                                 <th className="px-4 py-3 font-medium">Due</th>
                                 <th className="px-4 py-3 font-medium">Priority</th>
                                 <th className="px-4 py-3 font-medium">Status</th>
+                                <th className="px-4 py-3 font-medium" />
                             </tr>
                         </thead>
                         <tbody>
@@ -269,6 +271,13 @@ export default function TasksIndex({
                                                 </option>
                                             ))}
                                         </select>
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <RowActions
+                                            editHref={`/tasks/${task.id}/edit`}
+                                            deleteHref={`/tasks/${task.id}`}
+                                            deleteConfirm={`Delete ${task.title}?`}
+                                        />
                                     </td>
                                 </tr>
                             ))}

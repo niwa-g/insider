@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Claim = {
@@ -60,6 +61,7 @@ export default function ExpenseClaimsIndex({ claims, filters, can }: Props) {
                             <th className="px-4 py-2 text-left">Incurred</th>
                             <th className="px-4 py-2 text-right">Amount</th>
                             <th className="px-4 py-2 text-left">Status</th>
+                            <th className="px-4 py-2 text-right" />
                         </tr>
                     </thead>
                     <tbody>
@@ -78,11 +80,19 @@ export default function ExpenseClaimsIndex({ claims, filters, can }: Props) {
                                 <td className="px-4 py-2">{claim.incurred_on}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">${Number(claim.amount).toFixed(2)}</td>
                                 <td className="px-4 py-2 capitalize">{claim.status.replace('_', ' ')}</td>
+                                <td className="px-4 py-2">
+                                    <RowActions
+                                        viewHref={`/expense-claims/${claim.id}`}
+                                        editHref={claim.status === 'pending' && claim.claimant?.id === can.currentUserId ? `/expense-claims/${claim.id}/edit` : undefined}
+                                        deleteHref={claim.status === 'pending' && claim.claimant?.id === can.currentUserId ? `/expense-claims/${claim.id}` : undefined}
+                                        deleteConfirm={`Delete ${claim.title}?`}
+                                    />
+                                </td>
                             </tr>
                         ))}
                         {claims.data.length === 0 && (
                             <tr>
-                                <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
+                                <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
                                     No expense claims found.
                                 </td>
                             </tr>

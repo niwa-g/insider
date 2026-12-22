@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -111,6 +112,7 @@ export default function ProjectsIndex({ projects, filters, statuses, healthStatu
                             <th className="px-4 py-3 font-medium">Tasks</th>
                             <th className="px-4 py-3 font-medium">Due</th>
                             <th className="px-4 py-3 font-medium">Status</th>
+                            <th className="px-4 py-3 font-medium" />
                         </tr>
                     </thead>
                     <tbody>
@@ -133,6 +135,14 @@ export default function ProjectsIndex({ projects, filters, statuses, healthStatu
                                 <td className="px-4 py-3">{project.due_date ?? '—'}</td>
                                 <td className="px-4 py-3">
                                     <StatusBadge status={project.status} />
+                                </td>
+                                <td className="px-4 py-3">
+                                    <RowActions
+                                        viewHref={`/projects/${project.id}`}
+                                        editHref={`/projects/${project.id}/edit`}
+                                        deleteHref={`/projects/${project.id}`}
+                                        deleteConfirm={`Delete ${project.name}?`}
+                                    />
                                 </td>
                             </tr>
                         ))}

@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -36,7 +37,7 @@ export default function Index({ categories, filters, can }: Props) {
                                 <td className="px-4 py-3">{String(c.slug)}</td>
                                 <td className="px-4 py-3">{c.parent?.name ?? '—'}</td>
                                 <td className="px-4 py-3">{c.status ? <StatusBadge status={String(c.status)} /> : '—'}</td>
-                                <td className="px-4 py-3"><Link href={`/knowledge-categories/${c.id}/edit`} className="text-blue-600">Edit</Link></td>
+                                <td className="px-4 py-3"><RowActions editHref={`/knowledge-categories/${c.id}/edit`} deleteHref={`/knowledge-categories/${c.id}`} /></td>
                             </tr>
                         ))}
                     </tbody>

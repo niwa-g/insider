@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Bill = {
@@ -71,6 +72,7 @@ export default function VendorBillsIndex({ bills, filters, statuses, vendors, ca
                             <th className="px-4 py-2 text-right">Amount</th>
                             <th className="px-4 py-2 text-right">Balance</th>
                             <th className="px-4 py-2 text-left">Status</th>
+                            <th className="px-4 py-2 text-right" />
                         </tr>
                     </thead>
                     <tbody>
@@ -90,6 +92,14 @@ export default function VendorBillsIndex({ bills, filters, statuses, vendors, ca
                                 <td className="px-4 py-2 text-right tabular-nums">${Number(bill.amount).toFixed(2)}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">${Number(bill.balance_due).toFixed(2)}</td>
                                 <td className="px-4 py-2 capitalize">{bill.status}</td>
+                                <td className="px-4 py-2">
+                                    <RowActions
+                                        viewHref={`/vendor-bills/${bill.id}`}
+                                        editHref={can.update && bill.status === 'draft' ? `/vendor-bills/${bill.id}/edit` : undefined}
+                                        deleteHref={can.update && bill.status === 'draft' ? `/vendor-bills/${bill.id}` : undefined}
+                                        deleteConfirm={`Delete bill ${bill.number}?`}
+                                    />
+                                </td>
                             </tr>
                         ))}
                     </tbody>

@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Entry = {
@@ -97,19 +98,20 @@ export default function FinancialEntriesIndex({ entries, filters, statuses, clie
                                 <td className="px-4 py-2">{entry.client?.company_name ?? '—'}</td>
                                 <td className="px-4 py-2 text-right">${Number(entry.amount).toFixed(2)}</td>
                                 <td className="px-4 py-2 capitalize">{entry.status}</td>
-                                <td className="px-4 py-2 text-right space-x-2">
-                                    {entry.status === 'draft' && can.update && (
-                                        <Link href={`/financial-entries/${entry.id}/edit`} className="text-blue-600 hover:underline">Edit</Link>
-                                    )}
-                                    {entry.status === 'draft' && can.post && (
-                                        <button type="button" onClick={() => router.post(`/financial-entries/${entry.id}/post`)} className="text-green-600 hover:underline">Post</button>
-                                    )}
-                                    {entry.status === 'posted' && can.post && (
-                                        <button type="button" onClick={() => router.post(`/financial-entries/${entry.id}/void`)} className="text-amber-600 hover:underline">Void</button>
-                                    )}
-                                    {entry.status === 'draft' && can.delete && (
-                                        <button type="button" onClick={() => router.delete(`/financial-entries/${entry.id}`)} className="text-red-600 hover:underline">Delete</button>
-                                    )}
+                                <td className="px-4 py-2">
+                                    <div className="flex items-center justify-end gap-2">
+                                        {entry.status === 'draft' && can.post && (
+                                            <button type="button" onClick={() => router.post(`/financial-entries/${entry.id}/post`)} className="text-xs font-medium text-green-600 hover:underline">Post</button>
+                                        )}
+                                        {entry.status === 'posted' && can.post && (
+                                            <button type="button" onClick={() => router.post(`/financial-entries/${entry.id}/void`)} className="text-xs font-medium text-amber-600 hover:underline">Void</button>
+                                        )}
+                                        <RowActions
+                                            editHref={entry.status === 'draft' && can.update ? `/financial-entries/${entry.id}/edit` : undefined}
+                                            deleteHref={entry.status === 'draft' && can.delete ? `/financial-entries/${entry.id}` : undefined}
+                                            deleteConfirm={`Delete ${entry.description}?`}
+                                        />
+                                    </div>
                                 </td>
                             </tr>
                         ))}

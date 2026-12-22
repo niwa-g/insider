@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type UserRow = {
@@ -111,22 +112,16 @@ export default function UsersIndex({ users, roles, can }: Props) {
                                 <td className="px-4 py-3 capitalize">{user.status ?? 'active'}</td>
                                 {(can.update || can.delete) && (
                                     <td className="px-4 py-3">
-                                        <div className="flex flex-wrap gap-3">
+                                        <div className="flex items-center justify-end gap-2">
                                             {can.update && editingId !== user.id && (
-                                                <>
-                                                    <Link href={`/settings/users/${user.id}/edit`} className="text-sm text-blue-600 hover:underline">
-                                                        Edit
-                                                    </Link>
-                                                    <button type="button" onClick={() => startEdit(user)} className="text-sm text-blue-600 hover:underline">
-                                                        Roles
-                                                    </button>
-                                                </>
-                                            )}
-                                            {can.delete && (
-                                                <button type="button" onClick={() => destroyUser(user)} className="text-sm text-rose-600 hover:underline">
-                                                    Delete
+                                                <button type="button" onClick={() => startEdit(user)} className="text-xs font-medium text-blue-600 hover:underline">
+                                                    Roles
                                                 </button>
                                             )}
+                                            <RowActions
+                                                editHref={can.update && editingId !== user.id ? `/settings/users/${user.id}/edit` : undefined}
+                                                onDelete={can.delete ? () => destroyUser(user) : undefined}
+                                            />
                                         </div>
                                     </td>
                                 )}

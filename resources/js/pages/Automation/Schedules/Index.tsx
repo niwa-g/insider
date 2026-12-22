@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -74,10 +75,13 @@ export default function SchedulesIndex({ schedules, filters, jobTypes, frequenci
                                 <td className="px-4 py-3">{s.is_enabled ? <StatusBadge status="active" /> : <StatusBadge status="inactive" />}</td>
                                 <td className="px-4 py-3 text-slate-500">{s.last_run_at ? new Date(s.last_run_at).toLocaleString() : 'Never'}</td>
                                 <td className="px-4 py-3">
-                                    <div className="flex gap-2">
-                                        <button type="button" onClick={() => runNow(s.id)} className="text-blue-600 hover:underline">Run now</button>
-                                        <button type="button" onClick={() => toggle(s.id)} className="text-slate-600 hover:underline">{s.is_enabled ? 'Disable' : 'Enable'}</button>
-                                        <Link href={`/automation/schedules/${s.id}/edit`} className="text-blue-600">Edit</Link>
+                                    <div className="flex items-center justify-end gap-2">
+                                        <button type="button" onClick={() => runNow(s.id)} className="text-xs font-medium text-blue-600 hover:underline">Run now</button>
+                                        <button type="button" onClick={() => toggle(s.id)} className="text-xs font-medium text-slate-600 hover:underline">{s.is_enabled ? 'Disable' : 'Enable'}</button>
+                                        <RowActions
+                                            editHref={`/automation/schedules/${s.id}/edit`}
+                                            deleteHref={`/automation/schedules/${s.id}`}
+                                        />
                                     </div>
                                 </td>
                             </tr>

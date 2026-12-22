@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type RoleRow = {
@@ -61,18 +62,10 @@ export default function RolesIndex({ roles, can }: Props) {
                                 <td className="px-4 py-3 tabular-nums">{role.permissions_count}</td>
                                 {(can.update || can.delete) && (
                                     <td className="px-4 py-3">
-                                        <div className="flex gap-3">
-                                            {can.update && (
-                                                <Link href={`/settings/roles/${role.id}/edit`} className="text-sm text-blue-600 hover:underline">
-                                                    Edit
-                                                </Link>
-                                            )}
-                                            {can.delete && !role.protected && (
-                                                <button type="button" onClick={() => destroyRole(role)} className="text-sm text-rose-600 hover:underline">
-                                                    Delete
-                                                </button>
-                                            )}
-                                        </div>
+                                        <RowActions
+                                            editHref={can.update ? `/settings/roles/${role.id}/edit` : undefined}
+                                            onDelete={can.delete && !role.protected ? () => destroyRole(role) : undefined}
+                                        />
                                     </td>
                                 )}
                             </tr>

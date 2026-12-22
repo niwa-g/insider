@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -43,6 +44,7 @@ export default function Index(props: Props) {
                             <th className="px-4 py-3 font-medium">Priority</th>
                             <th className="px-4 py-3 font-medium">Status</th>
                             <th className="px-4 py-3 font-medium">Assignee</th>
+                            <th className="px-4 py-3 font-medium" />
                         </tr>
                     </thead>
                     <tbody>
@@ -54,6 +56,13 @@ export default function Index(props: Props) {
                                 <td className="px-4 py-3">{row.priority ? <StatusBadge status={String(row.priority)} /> : '—'}</td>
                                 <td className="px-4 py-3">{row.status ? <StatusBadge status={String(row.status)} /> : '—'}</td>
                                 <td className="px-4 py-3">{row.assignee?.name ?? '—'}</td>
+                                <td className="px-4 py-3">
+                                    <RowActions
+                                        viewHref={`/tickets/${row.id}`}
+                                        editHref={`/tickets/${row.id}/edit`}
+                                        deleteHref={`/tickets/${row.id}`}
+                                    />
+                                </td>
                             </tr>
                         ))}
                     </tbody>

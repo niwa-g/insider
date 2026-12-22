@@ -1,4 +1,5 @@
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -52,28 +53,12 @@ export default function DiscountReasonsIndex({ reasons, can }: Props) {
                                 <td className="px-4 py-3">{reason.is_system ? 'Standard' : 'Custom'}</td>
                                 <td className="px-4 py-3">{reason.invoices_count}</td>
                                 <td className="px-4 py-3 capitalize">{reason.status}</td>
-                                <td className="px-4 py-3 text-right">
-                                    {can.update && (
-                                        <Link
-                                            href={`/discount-reasons/${reason.id}/edit`}
-                                            className="text-blue-600 hover:underline"
-                                        >
-                                            Edit
-                                        </Link>
-                                    )}
-                                    {can.delete && !reason.is_system && (
-                                        <button
-                                            type="button"
-                                            className="ml-3 text-rose-600"
-                                            onClick={() => {
-                                                if (confirm(`Delete ${reason.name}?`)) {
-                                                    router.delete(`/discount-reasons/${reason.id}`);
-                                                }
-                                            }}
-                                        >
-                                            Delete
-                                        </button>
-                                    )}
+                                <td className="px-4 py-3">
+                                    <RowActions
+                                        editHref={can.update ? `/discount-reasons/${reason.id}/edit` : undefined}
+                                        deleteHref={can.delete && !reason.is_system ? `/discount-reasons/${reason.id}` : undefined}
+                                        deleteConfirm={`Delete ${reason.name}?`}
+                                    />
                                 </td>
                             </tr>
                         ))}

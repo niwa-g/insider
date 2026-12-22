@@ -1,4 +1,5 @@
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -45,24 +46,12 @@ export default function ServiceCategoriesIndex({ categories, can }: Props) {
                                 <td className="px-4 py-3 font-mono text-xs">{category.code ?? '—'}</td>
                                 <td className="px-4 py-3">{category.service_types_count}</td>
                                 <td className="px-4 py-3 capitalize">{category.status}</td>
-                                <td className="px-4 py-3 text-right">
-                                    <Link
-                                        href={`/service-categories/${category.id}/edit`}
-                                        className="text-blue-600 hover:underline"
-                                    >
-                                        Edit
-                                    </Link>
-                                    <button
-                                        type="button"
-                                        className="ml-3 text-rose-600"
-                                        onClick={() => {
-                                            if (confirm(`Delete ${category.name}?`)) {
-                                                router.delete(`/service-categories/${category.id}`);
-                                            }
-                                        }}
-                                    >
-                                        Delete
-                                    </button>
+                                <td className="px-4 py-3">
+                                    <RowActions
+                                        editHref={`/service-categories/${category.id}/edit`}
+                                        deleteHref={`/service-categories/${category.id}`}
+                                        deleteConfirm={`Delete ${category.name}?`}
+                                    />
                                 </td>
                             </tr>
                         ))}

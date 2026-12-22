@@ -1,4 +1,5 @@
-import { Link, router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -53,25 +54,12 @@ export default function VendorsIndex({ vendors, can }: Props) {
                                     </Link>
                                 </td>
                                 <td className="px-4 py-3 capitalize">{vendor.status}</td>
-                                <td className="px-4 py-3 text-right">
-                                    {can.update && (
-                                        <Link href={`/vendors/${vendor.id}/edit`} className="text-blue-600 hover:underline">
-                                            Edit
-                                        </Link>
-                                    )}
-                                    {can.update && (
-                                        <button
-                                            type="button"
-                                            className="ml-3 text-rose-600"
-                                            onClick={() => {
-                                                if (confirm(`Delete ${vendor.name}?`)) {
-                                                    router.delete(`/vendors/${vendor.id}`);
-                                                }
-                                            }}
-                                        >
-                                            Delete
-                                        </button>
-                                    )}
+                                <td className="px-4 py-3">
+                                    <RowActions
+                                        editHref={can.update ? `/vendors/${vendor.id}/edit` : undefined}
+                                        deleteHref={can.update ? `/vendors/${vendor.id}` : undefined}
+                                        deleteConfirm={`Delete ${vendor.name}?`}
+                                    />
                                 </td>
                             </tr>
                         ))}

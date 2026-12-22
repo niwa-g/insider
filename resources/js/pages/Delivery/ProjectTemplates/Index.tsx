@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -76,24 +77,12 @@ export default function ProjectTemplatesIndex({ templates, filters, can }: Props
                                     <StatusBadge status={template.default_status} />
                                 </td>
                                 <td className="px-4 py-3">{template.is_active ? 'Yes' : 'No'}</td>
-                                <td className="px-4 py-3 text-right">
-                                    <Link
-                                        href={`/project-templates/${template.id}/edit`}
-                                        className="text-blue-600 hover:underline"
-                                    >
-                                        Edit
-                                    </Link>
-                                    <button
-                                        type="button"
-                                        className="ml-3 text-rose-600"
-                                        onClick={() => {
-                                            if (confirm(`Delete ${template.name}?`)) {
-                                                router.delete(`/project-templates/${template.id}`);
-                                            }
-                                        }}
-                                    >
-                                        Delete
-                                    </button>
+                                <td className="px-4 py-3">
+                                    <RowActions
+                                        editHref={`/project-templates/${template.id}/edit`}
+                                        deleteHref={`/project-templates/${template.id}`}
+                                        deleteConfirm={`Delete ${template.name}?`}
+                                    />
                                 </td>
                             </tr>
                         ))}

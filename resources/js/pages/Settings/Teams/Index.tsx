@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type TeamRow = {
@@ -70,18 +71,10 @@ export default function TeamsIndex({ teams, can }: Props) {
                                     <td className="px-4 py-3 capitalize">{team.status}</td>
                                     {(can.update || can.delete) && (
                                         <td className="px-4 py-3">
-                                            <div className="flex gap-3">
-                                                {can.update && (
-                                                    <Link href={`/settings/teams/${team.id}/edit`} className="text-sm text-blue-600 hover:underline">
-                                                        Edit
-                                                    </Link>
-                                                )}
-                                                {can.delete && (
-                                                    <button type="button" onClick={() => destroyTeam(team)} className="text-sm text-rose-600 hover:underline">
-                                                        Delete
-                                                    </button>
-                                                )}
-                                            </div>
+                                            <RowActions
+                                                editHref={can.update ? `/settings/teams/${team.id}/edit` : undefined}
+                                                onDelete={can.delete ? () => destroyTeam(team) : undefined}
+                                            />
                                         </td>
                                     )}
                                 </tr>

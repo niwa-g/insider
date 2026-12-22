@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DataTable, PaginationLinks } from '@/components/ui/data-table';
 import { Input } from '@/components/ui/input';
 import { EmptyState, PageHeader } from '@/components/ui/page';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '@/layouts/AppLayout';
 
 type ClientRow = {
@@ -115,6 +116,18 @@ export default function ClientsIndex({ clients, filters, statuses, can }: Props)
                         header: 'Account manager',
                         hideOnMobile: true,
                         cell: (client) => client.account_manager?.name ?? '—',
+                    },
+                    {
+                        key: 'actions',
+                        header: '',
+                        cell: (client) => (
+                            <RowActions
+                                viewHref={`/clients/${client.id}`}
+                                editHref={`/clients/${client.id}/edit`}
+                                deleteHref={`/clients/${client.id}`}
+                                deleteConfirm={`Delete ${client.company_name}?`}
+                            />
+                        ),
                     },
                 ]}
                 rows={clients.data}

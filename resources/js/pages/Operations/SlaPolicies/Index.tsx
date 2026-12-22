@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
@@ -35,7 +36,7 @@ export default function Index({ policies, filters, can }: Props) {
                                 <td className="px-4 py-3">{String(p.name)}{p.is_default ? ' (default)' : ''}</td>
                                 <td className="px-4 py-3">{String(p.targets_count ?? 0)}</td>
                                 <td className="px-4 py-3">{p.status ? <StatusBadge status={String(p.status)} /> : '—'}</td>
-                                <td className="px-4 py-3"><Link href={`/sla-policies/${p.id}/edit`} className="text-blue-600">Edit</Link></td>
+                                <td className="px-4 py-3"><RowActions editHref={`/sla-policies/${p.id}/edit`} deleteHref={`/sla-policies/${p.id}`} /></td>
                             </tr>
                         ))}
                     </tbody>

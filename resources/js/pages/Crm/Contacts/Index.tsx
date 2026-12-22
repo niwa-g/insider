@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type ContactRow = {
@@ -74,6 +75,7 @@ export default function ContactsIndex({ contacts, filters, clients, can }: Props
                             <th className="px-4 py-3 font-medium">Client</th>
                             <th className="px-4 py-3 font-medium">Email</th>
                             <th className="px-4 py-3 font-medium">Phone</th>
+                            <th className="px-4 py-3 font-medium" />
                         </tr>
                     </thead>
                     <tbody>
@@ -107,6 +109,13 @@ export default function ContactsIndex({ contacts, filters, clients, can }: Props
                                 </td>
                                 <td className="px-4 py-3">{contact.email ?? '—'}</td>
                                 <td className="px-4 py-3">{contact.phone ?? '—'}</td>
+                                <td className="px-4 py-3">
+                                    <RowActions
+                                        editHref={`/contacts/${contact.id}/edit`}
+                                        deleteHref={`/contacts/${contact.id}`}
+                                        deleteConfirm={`Delete ${contact.name}?`}
+                                    />
+                                </td>
                             </tr>
                         ))}
                     </tbody>

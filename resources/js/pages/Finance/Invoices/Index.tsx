@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Invoice = {
@@ -74,6 +75,7 @@ export default function InvoicesIndex({ invoices, filters, statuses, clients, ca
                             <th className="px-4 py-2 text-left">Due date</th>
                             <th className="px-4 py-2 text-right">Total</th>
                             <th className="px-4 py-2 text-left">Status</th>
+                            <th className="px-4 py-2 text-right" />
                         </tr>
                     </thead>
                     <tbody>
@@ -87,6 +89,14 @@ export default function InvoicesIndex({ invoices, filters, statuses, clients, ca
                                 <td className="px-4 py-2">{inv.due_date ?? '—'}</td>
                                 <td className="px-4 py-2 text-right">${Number(inv.total).toFixed(2)}</td>
                                 <td className="px-4 py-2 capitalize">{inv.status}</td>
+                                <td className="px-4 py-2">
+                                    <RowActions
+                                        viewHref={`/invoices/${inv.id}`}
+                                        editHref={can.update && inv.status === 'draft' ? `/invoices/${inv.id}/edit` : undefined}
+                                        deleteHref={can.delete && inv.status === 'draft' ? `/invoices/${inv.id}` : undefined}
+                                        deleteConfirm={`Delete invoice ${inv.number}?`}
+                                    />
+                                </td>
                             </tr>
                         ))}
                     </tbody>
