@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -15,6 +16,7 @@ type Props = {
             client?: { id: string; company_name: string };
             service_type?: { id: string; name: string };
         }>;
+        links?: PaginationLink[];
     };
     filters: { search: string; status: string; client_id: string };
     clients: Array<{ id: string; company_name: string }>;
@@ -122,6 +124,7 @@ export default function ClientServicesIndex({ services, filters, clients, status
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={services.links} />
         </AppLayout>
     );
 }

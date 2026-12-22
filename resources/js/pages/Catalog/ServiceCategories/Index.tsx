@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -11,6 +12,7 @@ type Props = {
             status: string;
             service_types_count: number;
         }>;
+        links?: PaginationLink[];
     };
     can: { create: boolean };
 };
@@ -58,6 +60,7 @@ export default function ServiceCategoriesIndex({ categories, can }: Props) {
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={categories.links} />
         </AppLayout>
     );
 }

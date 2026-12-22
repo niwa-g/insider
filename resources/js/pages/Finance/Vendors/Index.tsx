@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -13,6 +14,7 @@ type Props = {
             bills_count: number;
             client_services_count: number;
         }>;
+        links?: PaginationLink[];
     };
     can: { create: boolean; update: boolean };
 };
@@ -66,6 +68,7 @@ export default function VendorsIndex({ vendors, can }: Props) {
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={vendors.links} />
         </AppLayout>
     );
 }

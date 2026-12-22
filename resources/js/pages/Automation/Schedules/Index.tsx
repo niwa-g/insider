@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
@@ -15,7 +16,7 @@ type Schedule = {
 };
 
 type Props = {
-    schedules: { data: Schedule[] };
+    schedules: { data: Schedule[]; links?: PaginationLink[] };
     filters: Record<string, string>;
     jobTypes: Record<string, string>;
     frequencies: Record<string, string>;
@@ -90,6 +91,7 @@ export default function SchedulesIndex({ schedules, filters, jobTypes, frequenci
                 </table>
                 {schedules.data.length === 0 && <p className="p-4 text-sm text-slate-500">No schedules yet.</p>}
             </div>
+            <PaginationLinks links={schedules.links} />
         </AppLayout>
     );
 }

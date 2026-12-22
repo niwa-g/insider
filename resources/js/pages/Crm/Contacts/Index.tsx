@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -13,7 +14,7 @@ type ContactRow = {
 };
 
 type Props = {
-    contacts: { data: ContactRow[] };
+    contacts: { data: ContactRow[]; links?: PaginationLink[] };
     filters: { search: string; client_id: string };
     clients: Array<{ id: string; company_name: string }>;
     can: { create: boolean };
@@ -121,6 +122,7 @@ export default function ContactsIndex({ contacts, filters, clients, can }: Props
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={contacts.links} />
         </AppLayout>
     );
 }

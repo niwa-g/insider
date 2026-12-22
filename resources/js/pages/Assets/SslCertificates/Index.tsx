@@ -1,9 +1,10 @@
 import { Link } from '@inertiajs/react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
-type Props = { certificates: { data: Array<Record<string, unknown> & { id: string }> }; filters: Record<string, string>; can: { create: boolean } };
+type Props = { certificates: { data: Array<Record<string, unknown> & { id: string }>; links?: PaginationLink[] }; filters: Record<string, string>; can: { create: boolean } };
 
 export default function SslCertificatesIndex({ certificates, can }: Props) {
     return (
@@ -15,6 +16,7 @@ export default function SslCertificatesIndex({ certificates, can }: Props) {
                     <tbody>{certificates.data.map((c) => (<tr key={c.id} className="border-b dark:border-slate-800"><td className="px-4 py-3">{String(c.common_name)}</td><td className="px-4 py-3">{String(c.expires_at ?? '—')}</td><td className="px-4 py-3">{c.status ? <StatusBadge status={String(c.status)} /> : '—'}</td><td className="px-4 py-3"><RowActions editHref={`/ssl-certificates/${c.id}/edit`} deleteHref={`/ssl-certificates/${c.id}`} /></td></tr>))}</tbody>
                 </table>
             </div>
+            <PaginationLinks links={certificates.links} />
         </AppLayout>
     );
 }

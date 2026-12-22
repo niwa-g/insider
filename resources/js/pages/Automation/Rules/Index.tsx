@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
@@ -14,7 +15,7 @@ type Rule = {
 };
 
 type Props = {
-    rules: { data: Rule[] };
+    rules: { data: Rule[]; links?: PaginationLink[] };
     filters: Record<string, string>;
     triggers: Record<string, string>;
     can: { create: boolean };
@@ -105,6 +106,7 @@ export default function RulesIndex({ rules, filters, triggers, can }: Props) {
                 </table>
                 {rules.data.length === 0 && <p className="p-4 text-sm text-slate-500">No automation rules yet.</p>}
             </div>
+            <PaginationLinks links={rules.links} />
         </AppLayout>
     );
 }

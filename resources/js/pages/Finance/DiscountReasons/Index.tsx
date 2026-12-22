@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -13,6 +14,7 @@ type Props = {
             status: string;
             invoices_count: number;
         }>;
+        links?: PaginationLink[];
     };
     can: { create: boolean; update: boolean; delete: boolean };
 };
@@ -65,6 +67,7 @@ export default function DiscountReasonsIndex({ reasons, can }: Props) {
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={reasons.links} />
         </AppLayout>
     );
 }

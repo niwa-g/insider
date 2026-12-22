@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
@@ -7,7 +8,7 @@ import StatusBadge from '../../../components/StatusBadge';
 type Row = Record<string, unknown> & { id: string; number?: string; subject?: string; status?: string; priority?: string; client?: { company_name: string }; assignee?: { name: string } | null };
 
 type Props = {
-    tickets: { data: Row[] };
+    tickets: { data: Row[]; links?: PaginationLink[] };
     filters: Record<string, string>;
     can: { create: boolean };
     [key: string]: unknown;
@@ -68,6 +69,7 @@ export default function Index(props: Props) {
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={props.tickets.links} />
         </AppLayout>
     );
 }

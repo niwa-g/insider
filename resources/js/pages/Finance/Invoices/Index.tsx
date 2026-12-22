@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -14,7 +15,7 @@ type Invoice = {
 };
 
 type Props = {
-    invoices: { data: Invoice[] };
+    invoices: { data: Invoice[]; links?: PaginationLink[] };
     filters: { status: string; client_id: string };
     statuses: Record<string, string>;
     clients: Array<{ id: string; company_name: string }>;
@@ -102,6 +103,7 @@ export default function InvoicesIndex({ invoices, filters, statuses, clients, ca
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={invoices.links} />
         </AppLayout>
     );
 }

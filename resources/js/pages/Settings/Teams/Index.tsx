@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -83,6 +84,7 @@ export default function TeamsIndex({ teams, can }: Props) {
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={teams.links} />
         </AppLayout>
     );
 }

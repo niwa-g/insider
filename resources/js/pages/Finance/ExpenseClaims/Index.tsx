@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -14,7 +15,7 @@ type Claim = {
 };
 
 type Props = {
-    claims: { data: Claim[] };
+    claims: { data: Claim[]; links?: PaginationLink[] };
     filters: { scope: string; status: string };
     statuses: Record<string, string>;
     can: { create: boolean; approve: boolean; pay: boolean; currentUserId: number };
@@ -100,6 +101,7 @@ export default function ExpenseClaimsIndex({ claims, filters, can }: Props) {
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={claims.links} />
         </AppLayout>
     );
 }

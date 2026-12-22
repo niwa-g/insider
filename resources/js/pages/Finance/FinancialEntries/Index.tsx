@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -16,7 +17,7 @@ type Entry = {
 };
 
 type Props = {
-    entries: { data: Entry[]; links: unknown[] };
+    entries: { data: Entry[]; links?: PaginationLink[] };
     filters: { entry_type: string; status: string; client_id: string; from: string; to: string };
     entryTypes: Record<string, string>;
     statuses: Record<string, string>;
@@ -118,6 +119,7 @@ export default function FinancialEntriesIndex({ entries, filters, statuses, clie
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={entries.links} />
         </AppLayout>
     );
 }

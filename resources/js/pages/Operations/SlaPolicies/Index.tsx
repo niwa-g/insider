@@ -1,11 +1,12 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLink, PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
 
 type Props = {
-    policies: { data: Array<Record<string, unknown> & { id: string; name?: string; status?: string; is_default?: boolean; targets_count?: number }> };
+    policies: { data: Array<Record<string, unknown> & { id: string; name?: string; status?: string; is_default?: boolean; targets_count?: number }>; links?: PaginationLink[] };
     filters: Record<string, string>;
     can: { create: boolean };
 };
@@ -42,6 +43,7 @@ export default function Index({ policies, filters, can }: Props) {
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={policies.links} />
         </AppLayout>
     );
 }

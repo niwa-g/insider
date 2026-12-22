@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -93,12 +94,18 @@ export function DataTable<T>({ columns, rows, rowKey, empty, onRowClick, toolbar
     );
 }
 
+export type PaginationLink = {
+    url: string | null;
+    label: string;
+    active: boolean;
+};
+
 export function PaginationLinks({
     links,
 }: {
-    links: Array<{ url: string | null; label: string; active: boolean }>;
+    links?: PaginationLink[];
 }) {
-    if (links.length <= 3) {
+    if (!links || links.length <= 3) {
         return null;
     }
 
@@ -106,9 +113,10 @@ export function PaginationLinks({
         <div className="mt-4 flex flex-wrap gap-1">
             {links.map((link, index) =>
                 link.url ? (
-                    <a
+                    <Link
                         key={`${link.label}-${index}`}
                         href={link.url}
+                        preserveScroll
                         className={cn(
                             'rounded-lg border px-3 py-1.5 text-xs transition-colors',
                             link.active

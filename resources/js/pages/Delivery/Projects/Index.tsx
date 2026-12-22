@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 import StatusBadge from '../../../components/StatusBadge';
@@ -149,6 +150,7 @@ export default function ProjectsIndex({ projects, filters, statuses, healthStatu
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={projects.links} />
         </AppLayout>
     );
 }

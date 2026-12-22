@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { PaginationLinks } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import AppLayout from '../../../layouts/AppLayout';
 
@@ -130,6 +131,7 @@ export default function UsersIndex({ users, roles, can }: Props) {
                     </tbody>
                 </table>
             </div>
+            <PaginationLinks links={users.links} />
         </AppLayout>
     );
 }
