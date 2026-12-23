@@ -240,6 +240,16 @@ it('shows the renewal date range on the invoice', function () {
         'selling_price' => 6500,
         'status' => ClientServiceStatus::Active,
     ]);
+    \App\Domains\Catalog\Models\ClientServiceHistory::query()->create([
+        'organization_id' => $user->organization_id,
+        'client_service_id' => $service->id,
+        'event' => 'assigned',
+        'occurred_on' => '2026-03-14',
+        'period_start' => '2026-03-14',
+        'period_end' => '2027-03-13',
+        'currency' => 'LKR',
+        'selling_price' => 6500,
+    ]);
 
     $this->actingAs($user)
         ->post('/invoices', [

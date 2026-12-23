@@ -18,6 +18,7 @@ class GenerateInvoicePdf
             'discountReason',
             'payments',
             'lines.clientService.serviceType',
+            'lines.clientService.histories',
         ]);
 
         $pdf = Pdf::loadView('pdf.invoice', [

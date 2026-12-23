@@ -143,6 +143,20 @@ class ClientService extends Model
             ];
         }
 
+        $last = $this->latestHistoryPeriod();
+        if ($last?->period_start) {
+            $start = $last->period_end
+                ? $last->period_end->copy()->addDay()
+                : $this->advanceDate($last->period_start->copy());
+
+            return [
+                'start' => $start->toDateString(),
+                'end' => $this->advanceDate($start->copy())->subDay()->toDateString(),
+                'label' => $this->periodLabel(),
+                'renewal' => true,
+            ];
+        }
+
         if ($renewal) {
             $start = $this->renewal_date->copy();
 
@@ -160,6 +174,18 @@ class ClientService extends Model
             'label' => $this->periodLabel(),
             'renewal' => false,
         ];
+    }
+
+    private function latestHistoryPeriod(): ?ClientServiceHistory
+    {
+        $histories = $this->relationLoaded('histories')
+            ? $this->histories
+            : $this->histories()->get();
+
+        return $histories
+            ->filter(fn (ClientServiceHistory $row) => $row->period_start !== null)
+            ->sortByDesc(fn (ClientServiceHistory $row) => ($row->period_end ?? $row->period_start)?->format('Y-m-d').$row->created_at)
+            ->first();
     }
 
     private function advanceDate(\Carbon\CarbonInterface $from): \Carbon\CarbonInterface

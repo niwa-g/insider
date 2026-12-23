@@ -135,6 +135,7 @@ class InvoiceController extends Controller
         $invoice->load([
             'client:id,company_name,client_code',
             'lines.clientService:id,name,start_date,end_date,renewal_date,billing_type,billing_cycle',
+            'lines.clientService.histories',
             'discountReason:id,name,code',
             'payments.recordedBy:id,name',
             'entries' => fn ($q) => $q->latest('occurred_on'),
