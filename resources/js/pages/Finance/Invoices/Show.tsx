@@ -10,6 +10,9 @@ type Line = {
     quantity: string;
     unit_price: string;
     line_total: string;
+    period_label?: string | null;
+    period_start?: string | null;
+    period_end?: string | null;
 };
 
 type Payment = {
@@ -159,7 +162,21 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                     <tbody>
                         {invoice.lines.map((line) => (
                             <tr key={line.id} className="border-t border-slate-200 dark:border-slate-800">
-                                <td className="max-w-0 truncate px-4 py-2">{line.description}</td>
+                                <td className="max-w-0 px-4 py-2">
+                                    <div className="truncate">{line.description}</div>
+                                    {(line.period_label || line.period_start) && (
+                                        <div className="truncate text-xs text-slate-500">
+                                            {[
+                                                line.period_label,
+                                                line.period_start
+                                                    ? `${formatDate(line.period_start)}${line.period_end ? ` – ${formatDate(line.period_end)}` : ''}`
+                                                    : null,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </div>
+                                    )}
+                                </td>
                                 <td className="px-4 py-2 text-right tabular-nums">{line.quantity}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">{money(line.unit_price)}</td>
                                 <td className="px-4 py-2 text-right tabular-nums">{money(line.line_total)}</td>

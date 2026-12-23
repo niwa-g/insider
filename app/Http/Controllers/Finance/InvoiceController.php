@@ -134,7 +134,7 @@ class InvoiceController extends Controller
         $this->authorize('view', $invoice);
         $invoice->load([
             'client:id,company_name,client_code',
-            'lines.clientService:id,name',
+            'lines.clientService:id,name,start_date,end_date,renewal_date,billing_type,billing_cycle',
             'discountReason:id,name,code',
             'payments.recordedBy:id,name',
             'entries' => fn ($q) => $q->latest('occurred_on'),
@@ -149,7 +149,22 @@ class InvoiceController extends Controller
                 'status' => $invoice->getRawOriginal('status'),
                 'discount_type' => $invoice->getRawOriginal('discount_type') ?? 'flat',
                 'fee_type' => $invoice->getRawOriginal('fee_type') ?? 'flat',
-                'lines' => $invoice->lines->toArray(),
+                'lines' => $invoice->lines->map(function ($line) use ($invoice) {
+                    $history = $line->client_service_id
+                        ? \App\Domains\Catalog\Models\ClientServiceHistory::query()
+                            ->where('invoice_id', $invoice->id)
+                            ->where('client_service_id', $line->client_service_id)
+                            ->first()
+                        : null;
+                    $period = $line->clientService?->billedPeriod($history);
+
+                    return [
+                        ...$line->toArray(),
+                        'period_label' => $period['label'] ?? null,
+                        'period_start' => $period['start'] ?? null,
+                        'period_end' => $period['end'] ?? null,
+                    ];
+                })->all(),
                 'payments' => $invoice->payments->map(fn ($p) => [
                     ...$p->toArray(),
                     'method' => $p->getRawOriginal('method'),

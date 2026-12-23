@@ -224,6 +224,79 @@ it('numbers invoices by year timestamp and yearly sequence', function () {
     )->toBeTrue();
 });
 
+it('shows the renewal date range on the invoice', function () {
+    $user = seedFinanceUser(['invoices.view', 'invoices.create', 'invoices.update']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
+    $service = ClientService::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_id' => $client->id,
+        'service_type_id' => $type->id,
+        'name' => 'Shared Web Hosting - mcsmatale.lk',
+        'start_date' => '2026-03-14',
+        'renewal_date' => '2027-03-14',
+        'billing_type' => BillingType::Recurring,
+        'billing_cycle' => 'yearly',
+        'selling_price' => 6500,
+        'status' => ClientServiceStatus::Active,
+    ]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'issue_date' => '2026-12-23',
+            'discount_type' => 'flat',
+            'discount_value' => 0,
+            'tax_amount' => 0,
+            'lines' => [
+                [
+                    'description' => 'Shared Web Hosting - mcsmatale.lk',
+                    'quantity' => 1,
+                    'unit_price' => 6500,
+                    'client_service_id' => $service->id,
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->latest()
+        ->firstOrFail();
+    $invoice->load(['client', 'organization', 'lines.clientService.serviceType']);
+
+    $html = view('pdf.invoice', [
+        'invoice' => $invoice,
+        'organization' => $invoice->organization,
+        'client' => $invoice->client,
+        'appliedPeriods' => collect(),
+    ])->render();
+
+    expect($html)
+        ->toContain('Service period: 1 year')
+        ->toContain('14th March 2027')
+        ->toContain('13th March 2028');
+
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/send")->assertRedirect();
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/pay")->assertRedirect();
+
+    $invoice->refresh()->load(['client', 'organization', 'lines.clientService.serviceType']);
+    $paidHtml = view('pdf.invoice', [
+        'invoice' => $invoice,
+        'organization' => $invoice->organization,
+        'client' => $invoice->client,
+        'appliedPeriods' => \App\Domains\Catalog\Models\ClientServiceHistory::query()
+            ->where('invoice_id', $invoice->id)
+            ->get()
+            ->keyBy('client_service_id'),
+    ])->render();
+
+    expect($paidHtml)
+        ->toContain('14th March 2027')
+        ->toContain('13th March 2028')
+        ->and($service->fresh()->renewal_date?->toDateString())->toBe('2028-03-14');
+});
+
 it('downloads an invoice as pdf', function () {
     $user = seedFinanceUser(['invoices.view', 'invoices.create']);
     $client = Client::factory()->create(['organization_id' => $user->organization_id]);

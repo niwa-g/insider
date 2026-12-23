@@ -2,6 +2,7 @@
 
 namespace App\Domains\Finance\Actions;
 
+use App\Domains\Catalog\Models\ClientServiceHistory;
 use App\Domains\Finance\Models\Invoice;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
@@ -24,6 +25,10 @@ class GenerateInvoicePdf
             'organization' => $invoice->organization,
             'client' => $invoice->client,
             'logoPath' => $this->logoDataUri($invoice),
+            'appliedPeriods' => ClientServiceHistory::query()
+                ->where('invoice_id', $invoice->id)
+                ->get()
+                ->keyBy('client_service_id'),
         ])->setPaper('a4');
 
         $filename = str_replace(['/', '\\'], '-', $invoice->number).'.pdf';

@@ -47,15 +47,34 @@
             ->filter()
             ->unique()
             ->implode(', ');
-        $periods = $services->map(function ($service) {
-            return match ($service->billing_cycle?->value) {
-                'monthly' => '1 month',
-                'quarterly' => '3 months',
-                'semi_annual' => '6 months',
-                'yearly' => '1 year',
-                default => $service->billing_type?->value === 'one_time' ? 'One-time' : null,
-            };
-        })->filter()->unique();
+        $appliedPeriods = $appliedPeriods ?? collect();
+        $billed = $services->map(fn ($service) => $service->billedPeriod($appliedPeriods->get($service->id)));
+        $periods = $billed->pluck('label')->filter()->unique();
+        $ranges = $billed
+            ->filter(fn ($period) => filled($period['start']))
+            ->map(function ($period) {
+                $start = \Carbon\Carbon::parse($period['start'])->format('jS F Y');
+                $end = $period['end'] ? \Carbon\Carbon::parse($period['end'])->format('jS F Y') : null;
+
+                return $end ? $start.' – '.$end : $start;
+            })
+            ->unique()
+            ->values();
+        $linePeriod = function ($line) use ($appliedPeriods) {
+            $service = $line->clientService;
+            if (! $service) {
+                return null;
+            }
+            $period = $service->billedPeriod($appliedPeriods->get($service->id));
+            if (! filled($period['start'])) {
+                return $period['label'];
+            }
+            $start = \Carbon\Carbon::parse($period['start'])->format('jS F Y');
+            $end = $period['end'] ? \Carbon\Carbon::parse($period['end'])->format('jS F Y') : null;
+            $range = $end ? $start.' – '.$end : $start;
+
+            return trim(($period['label'] ? $period['label'].' · ' : '').$range);
+        };
         $issueDate = $invoice->issue_date?->format('jS F Y') ?: '—';
         $dueLabel = ! $invoice->due_date || $invoice->due_date->equalTo($invoice->issue_date)
             ? 'Upon receipt'
@@ -281,9 +300,12 @@
                     <div>Domain: {{ $domains }}</div>
                 @endif
                 @if ($periods->isNotEmpty())
-                    <div>Renewal period: {{ $periods->implode(', ') }}</div>
+                    <div>Service period: {{ $periods->implode(', ') }}</div>
                 @endif
-                @if (! $serviceNames && ! $domains && $periods->isEmpty())
+                @if ($ranges->isNotEmpty())
+                    <div>Period: {{ $ranges->implode(', ') }}</div>
+                @endif
+                @if (! $serviceNames && ! $domains && $periods->isEmpty() && $ranges->isEmpty())
                     <div class="muted">—</div>
                 @endif
             </td>
@@ -303,7 +325,12 @@
             @foreach ($invoice->lines as $index => $line)
                 <tr>
                     <td class="idx">{{ $index + 1 }}</td>
-                    <td>{{ $line->description }}</td>
+                    <td>
+                        {{ $line->description }}
+                        @if ($linePeriod($line))
+                            <div class="muted">{{ $linePeriod($line) }}</div>
+                        @endif
+                    </td>
                     <td class="num">{{ $qty($line->quantity) }}</td>
                     <td class="num">{{ $amount($line->line_total) }}</td>
                 </tr>

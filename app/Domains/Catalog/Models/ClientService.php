@@ -115,4 +115,60 @@ class ClientService extends Model
         return (float) ($this->selling_price_base ?: $this->selling_price)
             - (float) ($this->cost_base ?: $this->cost);
     }
+
+    public function periodLabel(): ?string
+    {
+        return match ($this->billing_cycle) {
+            BillingCycle::Monthly => '1 month',
+            BillingCycle::Quarterly => '3 months',
+            BillingCycle::SemiAnnual => '6 months',
+            BillingCycle::Yearly => '1 year',
+            default => $this->billing_type === BillingType::OneTime ? 'One-time' : null,
+        };
+    }
+
+    /**
+     * @return array{start: ?string, end: ?string, label: ?string, renewal: bool}
+     */
+    public function billedPeriod(?ClientServiceHistory $applied = null): array
+    {
+        $renewal = $this->billing_type === BillingType::Recurring && $this->renewal_date !== null;
+
+        if ($applied?->period_start) {
+            return [
+                'start' => $applied->period_start->toDateString(),
+                'end' => $applied->period_end?->toDateString(),
+                'label' => $this->periodLabel(),
+                'renewal' => $applied->event === 'renewed' || $renewal,
+            ];
+        }
+
+        if ($renewal) {
+            $start = $this->renewal_date->copy();
+
+            return [
+                'start' => $start->toDateString(),
+                'end' => $this->advanceDate($start->copy())->subDay()->toDateString(),
+                'label' => $this->periodLabel(),
+                'renewal' => true,
+            ];
+        }
+
+        return [
+            'start' => $this->start_date?->toDateString(),
+            'end' => $this->end_date?->toDateString() ?? $this->renewal_date?->copy()->subDay()->toDateString(),
+            'label' => $this->periodLabel(),
+            'renewal' => false,
+        ];
+    }
+
+    private function advanceDate(\Carbon\CarbonInterface $from): \Carbon\CarbonInterface
+    {
+        return match ($this->billing_cycle) {
+            BillingCycle::Monthly => $from->addMonth(),
+            BillingCycle::Quarterly => $from->addMonths(3),
+            BillingCycle::SemiAnnual => $from->addMonths(6),
+            default => $from->addYear(),
+        };
+    }
 }
