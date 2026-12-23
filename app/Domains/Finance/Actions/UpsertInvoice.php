@@ -58,8 +58,9 @@ class UpsertInvoice
             ->where('organization_id', $organizationId)
             ->whereYear('issue_date', $year)
             ->lockForUpdate()
-            ->pluck('id')
-            ->count() + 1;
+            ->pluck('number')
+            ->map(fn ($number) => preg_match('/(\d{3})$/', (string) $number, $match) ? (int) $match[1] : 0)
+            ->max() + 1;
 
         do {
             $number = sprintf('%d-%d-%03d', $year, $timestamp, $seq);

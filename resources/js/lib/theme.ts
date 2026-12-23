@@ -11,7 +11,7 @@ export function getStoredTheme(): Theme {
     } catch {
         // ignore
     }
-    return 'system';
+    return 'light';
 }
 
 export function resolveTheme(theme: Theme): 'light' | 'dark' {

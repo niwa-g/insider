@@ -208,6 +208,20 @@ it('numbers invoices by year timestamp and yearly sequence', function () {
         '2026-'.$timestamp.'-001',
         '2026-'.$timestamp.'-002',
     ]);
+
+    \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->where('number', '2026-'.$timestamp.'-002')
+        ->update(['number' => '2026-'.$timestamp.'-007']);
+
+    $this->actingAs($user)->post('/invoices', $payload)->assertRedirect();
+
+    expect(
+        \App\Domains\Finance\Models\Invoice::query()
+            ->where('client_id', $client->id)
+            ->where('number', '2026-'.$timestamp.'-008')
+            ->exists()
+    )->toBeTrue();
 });
 
 it('downloads an invoice as pdf', function () {

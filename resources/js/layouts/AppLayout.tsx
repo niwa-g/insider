@@ -255,7 +255,7 @@ export default function AppLayout({ children, title }: { children: ReactNode; ti
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
     const [commandOpen, setCommandOpen] = useState(false);
-    const [theme, setTheme] = useState<Theme>('system');
+    const [theme, setTheme] = useState<Theme>('light');
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
     const [search, setSearch] = useState('');
 
