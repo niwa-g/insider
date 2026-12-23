@@ -18,6 +18,7 @@ class UpdateInvoiceStatus
         private AuditLogger $auditLogger,
         private PostInvoiceRevenue $postInvoiceRevenue,
         private VoidFinancialEntry $voidFinancialEntry,
+        private ApplyPaidInvoiceToClientServices $applyPaidInvoiceToClientServices,
     ) {}
 
     public function handle(Invoice $invoice, InvoiceStatus $status): Invoice
@@ -38,7 +39,9 @@ class UpdateInvoiceStatus
             $fresh = $invoice->fresh();
 
             if ($status === InvoiceStatus::Paid) {
-                $this->postInvoiceRevenue->handle($fresh ?? $invoice);
+                $paid = $fresh ?? $invoice;
+                $this->postInvoiceRevenue->handle($paid);
+                $this->applyPaidInvoiceToClientServices->handle($paid);
             }
 
             if ($status === InvoiceStatus::Void) {

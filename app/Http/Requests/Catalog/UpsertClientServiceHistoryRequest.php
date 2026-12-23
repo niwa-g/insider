@@ -36,7 +36,7 @@ class UpsertClientServiceHistoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'event' => ['required', 'string', 'in:assigned,price_changed,renewed'],
+            'event' => ['required', 'string', 'in:assigned,price_changed,renewed,invoiced'],
             'occurred_on' => ['required', 'date'],
             'period_start' => ['nullable', 'date'],
             'period_end' => ['nullable', 'date', 'after_or_equal:period_start'],

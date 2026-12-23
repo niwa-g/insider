@@ -15,10 +15,12 @@ class RecordClientServiceHistory
         ?string $periodStart = null,
         ?string $periodEnd = null,
         ?string $notes = null,
+        ?string $invoiceId = null,
     ): ClientServiceHistory {
         return ClientServiceHistory::query()->create([
             'organization_id' => $service->organization_id,
             'client_service_id' => $service->id,
+            'invoice_id' => $invoiceId,
             'event' => $event,
             'occurred_on' => $occurredOn ?? now()->toDateString(),
             'period_start' => $periodStart,

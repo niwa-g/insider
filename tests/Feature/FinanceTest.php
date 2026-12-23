@@ -698,3 +698,250 @@ it('seeds standard discount reasons and allows custom types', function () {
         ->delete("/discount-reasons/{$system->id}")
         ->assertForbidden();
 });
+
+it('updates a recurring client service when its invoice is paid', function () {
+    $user = seedFinanceUser(['invoices.view', 'invoices.create', 'invoices.update']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
+    $startDate = now()->subMonths(2)->toDateString();
+    $renewalDate = now()->addDays(5)->toDateString();
+    $service = ClientService::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_id' => $client->id,
+        'service_type_id' => $type->id,
+        'name' => 'Managed hosting',
+        'start_date' => $startDate,
+        'renewal_date' => $renewalDate,
+        'billing_type' => BillingType::Recurring,
+        'billing_cycle' => 'monthly',
+        'selling_price' => 100,
+        'status' => ClientServiceStatus::Active,
+    ]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'issue_date' => now()->toDateString(),
+            'discount_type' => 'flat',
+            'discount_value' => 0,
+            'tax_amount' => 0,
+            'lines' => [
+                [
+                    'description' => 'Managed hosting',
+                    'quantity' => 1,
+                    'unit_price' => 100,
+                    'client_service_id' => $service->id,
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->latest()
+        ->firstOrFail();
+
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/send")->assertRedirect();
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/pay")->assertRedirect();
+
+    $service->refresh();
+    $history = \App\Domains\Catalog\Models\ClientServiceHistory::query()
+        ->where('client_service_id', $service->id)
+        ->where('invoice_id', $invoice->id)
+        ->first();
+
+    expect($service->start_date?->toDateString())->toBe($startDate)
+        ->and($service->renewal_date?->toDateString())->toBe(\Carbon\Carbon::parse($renewalDate)->addMonth()->toDateString())
+        ->and((float) $service->selling_price)->toBe(100.0)
+        ->and($history)->not->toBeNull()
+        ->and($history->event)->toBe('renewed')
+        ->and((float) $history->selling_price)->toBe(100.0);
+
+    app(\App\Domains\Finance\Actions\ApplyPaidInvoiceToClientServices::class)->handle($invoice->fresh());
+
+    expect(\App\Domains\Catalog\Models\ClientServiceHistory::query()
+        ->where('invoice_id', $invoice->id)
+        ->where('client_service_id', $service->id)
+        ->count())->toBe(1)
+        ->and($service->fresh()->renewal_date?->toDateString())
+        ->toBe(\Carbon\Carbon::parse($renewalDate)->addMonth()->toDateString());
+});
+
+it('uses the invoice line fee and ignores discount convenience fee and tax', function () {
+    $user = seedFinanceUser(['invoices.view', 'invoices.create', 'invoices.update']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
+    (new \App\Domains\Finance\Actions\SeedDefaultDiscountReasons)->handle($user->organization_id);
+    $reason = \App\Domains\Finance\Models\DiscountReason::query()
+        ->where('organization_id', $user->organization_id)
+        ->where('code', 'loyalty')
+        ->firstOrFail();
+    $service = ClientService::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_id' => $client->id,
+        'service_type_id' => $type->id,
+        'selling_price' => 100,
+        'billing_type' => BillingType::Recurring,
+        'billing_cycle' => 'monthly',
+        'renewal_date' => now()->addDays(10)->toDateString(),
+    ]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'issue_date' => now()->toDateString(),
+            'discount_type' => 'flat',
+            'discount_value' => 20,
+            'discount_reason_id' => $reason->id,
+            'fee_type' => 'flat',
+            'fee_value' => 4.5,
+            'tax_amount' => 5,
+            'lines' => [
+                [
+                    'description' => 'Managed hosting',
+                    'quantity' => 2,
+                    'unit_price' => 120,
+                    'client_service_id' => $service->id,
+                ],
+                [
+                    'description' => 'Setup extra',
+                    'quantity' => 1,
+                    'unit_price' => 50,
+                    'client_service_id' => null,
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->latest()
+        ->firstOrFail();
+
+    expect((float) $invoice->total)->not->toBe(120.0);
+
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/send")->assertRedirect();
+    $this->actingAs($user)
+        ->post("/invoices/{$invoice->id}/payments", [
+            'amount' => 40,
+            'method' => 'bank_transfer',
+            'paid_on' => now()->toDateString(),
+        ])
+        ->assertRedirect();
+
+    $service->refresh();
+    expect((float) $service->selling_price)->toBe(100.0)
+        ->and(\App\Domains\Catalog\Models\ClientServiceHistory::query()->where('invoice_id', $invoice->id)->count())->toBe(0);
+
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/pay")->assertRedirect();
+
+    $service->refresh();
+    $history = \App\Domains\Catalog\Models\ClientServiceHistory::query()
+        ->where('invoice_id', $invoice->id)
+        ->where('client_service_id', $service->id)
+        ->first();
+
+    expect((float) $service->selling_price)->toBe(120.0)
+        ->and($history)->not->toBeNull()
+        ->and((float) $history->selling_price)->toBe(120.0);
+});
+
+it('records a one-time paid invoice without advancing renewal', function () {
+    $user = seedFinanceUser(['invoices.view', 'invoices.create', 'invoices.update']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
+    $startDate = now()->subMonth()->toDateString();
+    $service = ClientService::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_id' => $client->id,
+        'service_type_id' => $type->id,
+        'start_date' => $startDate,
+        'renewal_date' => null,
+        'billing_type' => BillingType::OneTime,
+        'billing_cycle' => null,
+        'selling_price' => 80,
+    ]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'issue_date' => now()->toDateString(),
+            'discount_type' => 'flat',
+            'discount_value' => 0,
+            'tax_amount' => 0,
+            'lines' => [
+                [
+                    'description' => 'Website build',
+                    'quantity' => 1,
+                    'unit_price' => 80,
+                    'client_service_id' => $service->id,
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->latest()
+        ->firstOrFail();
+
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/send")->assertRedirect();
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/pay")->assertRedirect();
+
+    $service->refresh();
+    $history = \App\Domains\Catalog\Models\ClientServiceHistory::query()
+        ->where('invoice_id', $invoice->id)
+        ->first();
+
+    expect($service->start_date?->toDateString())->toBe($startDate)
+        ->and($service->renewal_date)->toBeNull()
+        ->and($history?->event)->toBe('invoiced');
+});
+
+it('does not advance renewal twice when the cycle was already marked renewed', function () {
+    $user = seedFinanceUser([
+        'invoices.view',
+        'invoices.create',
+        'invoices.update',
+        'renewals.update',
+    ]);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
+    $renewalDate = now()->addDays(5)->toDateString();
+    $service = ClientService::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_id' => $client->id,
+        'service_type_id' => $type->id,
+        'renewal_date' => $renewalDate,
+        'billing_type' => BillingType::Recurring,
+        'billing_cycle' => 'monthly',
+        'selling_price' => 90,
+        'status' => ClientServiceStatus::Active,
+    ]);
+
+    app(\App\Domains\Finance\Actions\SyncRenewalFromClientService::class)->handle($service);
+    $renewal = \App\Domains\Finance\Models\Renewal::query()->where('renewable_id', $service->id)->firstOrFail();
+
+    $this->actingAs($user)
+        ->post("/renewals/{$renewal->id}/renew", ['create_invoice' => true])
+        ->assertRedirect();
+
+    $service->refresh();
+    $advanced = \Carbon\Carbon::parse($renewalDate)->addMonth()->toDateString();
+    expect($service->renewal_date?->toDateString())->toBe($advanced);
+
+    $invoice = \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->latest()
+        ->firstOrFail();
+
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/send")->assertRedirect();
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/pay")->assertRedirect();
+
+    $service->refresh();
+    expect($service->renewal_date?->toDateString())->toBe($advanced)
+        ->and(\App\Domains\Catalog\Models\ClientServiceHistory::query()
+            ->where('invoice_id', $invoice->id)
+            ->where('event', 'invoiced')
+            ->exists())->toBeTrue();
+});

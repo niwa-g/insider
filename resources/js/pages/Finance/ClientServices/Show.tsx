@@ -44,6 +44,7 @@ const eventLabels: Record<string, string> = {
     assigned: 'Service started',
     price_changed: 'Fee changed',
     renewed: 'Renewed',
+    invoiced: 'Invoiced',
 };
 
 const emptyHistory = {

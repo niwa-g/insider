@@ -17,6 +17,7 @@ class RecordInvoicePayment
     public function __construct(
         private AuditLogger $auditLogger,
         private PostInvoiceRevenue $postInvoiceRevenue,
+        private ApplyPaidInvoiceToClientServices $applyPaidInvoiceToClientServices,
     ) {}
 
     /** @param  array{amount: float|string, method?: string, paid_on?: string, reference?: ?string, notes?: ?string}  $data */
@@ -58,7 +59,9 @@ class RecordInvoicePayment
                     'status' => InvoiceStatus::Paid,
                     'paid_at' => now(),
                 ]);
-                $this->postInvoiceRevenue->handle($invoice->fresh());
+                $paid = $invoice->fresh();
+                $this->postInvoiceRevenue->handle($paid);
+                $this->applyPaidInvoiceToClientServices->handle($paid);
             }
 
             $this->auditLogger->log('invoice.payment_recorded', $invoice, $old, $invoice->fresh()?->toArray());

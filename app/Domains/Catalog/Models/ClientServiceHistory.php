@@ -16,6 +16,7 @@ class ClientServiceHistory extends Model
     protected $fillable = [
         'organization_id',
         'client_service_id',
+        'invoice_id',
         'event',
         'occurred_on',
         'period_start',
@@ -47,6 +48,11 @@ class ClientServiceHistory extends Model
     public function clientService(): BelongsTo
     {
         return $this->belongsTo(ClientService::class);
+    }
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(\App\Domains\Finance\Models\Invoice::class);
     }
 
     public function changedBy(): BelongsTo
