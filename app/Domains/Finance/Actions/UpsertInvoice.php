@@ -2,7 +2,6 @@
 
 namespace App\Domains\Finance\Actions;
 
-use App\Domains\Crm\Models\Client;
 use App\Domains\Finance\Enums\InvoiceStatus;
 use App\Domains\Finance\Models\Invoice;
 use App\Domains\Platform\Services\AuditLogger;
@@ -29,7 +28,6 @@ class UpsertInvoice
             if ($model === null) {
                 $data['number'] = $data['number'] ?? $this->nextNumber(
                     $data['organization_id'],
-                    $data['client_id'],
                     $data['issue_date'] ?? now()->toDateString(),
                 );
                 $data['status'] = InvoiceStatus::Draft;
@@ -51,13 +49,10 @@ class UpsertInvoice
         });
     }
 
-    private function nextNumber(string $organizationId, string $clientId, string $issueDate): string
+    private function nextNumber(string $organizationId, string $issueDate): string
     {
         $year = Carbon::parse($issueDate)->year;
-        $clientCode = strtoupper((string) Client::withoutGlobalScopes()
-            ->whereKey($clientId)
-            ->value('client_code'));
-        $clientCode = preg_replace('/[^A-Z0-9-]/', '', $clientCode) ?: 'CLIENT';
+        $timestamp = now()->timestamp;
 
         $seq = Invoice::withoutGlobalScopes()
             ->where('organization_id', $organizationId)
@@ -67,7 +62,7 @@ class UpsertInvoice
             ->count() + 1;
 
         do {
-            $number = sprintf('%d-%s-%03d', $year, $clientCode, $seq);
+            $number = sprintf('%d-%d-%03d', $year, $timestamp, $seq);
             $exists = Invoice::withoutGlobalScopes()
                 ->where('organization_id', $organizationId)
                 ->where('number', $number)

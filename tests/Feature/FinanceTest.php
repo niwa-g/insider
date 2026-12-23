@@ -169,11 +169,13 @@ it('denies financial entry access without permission', function () {
         ->assertForbidden();
 });
 
-it('numbers invoices by year client code and yearly sequence', function () {
+it('numbers invoices by year timestamp and yearly sequence', function () {
+    $this->travelTo('2026-11-11 09:15:30');
+
     $user = seedFinanceUser(['invoices.view', 'invoices.create']);
     $client = Client::factory()->create([
         'organization_id' => $user->organization_id,
-        'client_code' => 'PRADEEP',
+        'client_code' => 'NUWAN-KEIL',
     ]);
 
     $payload = [
@@ -195,13 +197,17 @@ it('numbers invoices by year client code and yearly sequence', function () {
     $this->actingAs($user)->post('/invoices', $payload)->assertRedirect();
     $this->actingAs($user)->post('/invoices', $payload)->assertRedirect();
 
+    $timestamp = now()->timestamp;
     $numbers = \App\Domains\Finance\Models\Invoice::query()
         ->where('client_id', $client->id)
         ->orderBy('number')
         ->pluck('number')
         ->all();
 
-    expect($numbers)->toBe(['2026-PRADEEP-001', '2026-PRADEEP-002']);
+    expect($numbers)->toBe([
+        '2026-'.$timestamp.'-001',
+        '2026-'.$timestamp.'-002',
+    ]);
 });
 
 it('downloads an invoice as pdf', function () {
@@ -252,6 +258,12 @@ it('includes bank payment details on the invoice pdf', function () {
         'bank_account_number' => '1000785133',
         'bank_branch' => 'Borella',
     ]);
+    $logoSource = public_path('brand/arkceylon-logo.png');
+    if (is_file($logoSource)) {
+        $logoPath = 'organizations/'.$organization->id.'/logo.png';
+        \Illuminate\Support\Facades\Storage::disk('public')->put($logoPath, file_get_contents($logoSource));
+        $organization->update(['logo_path' => $logoPath]);
+    }
     $client = Client::factory()->create([
         'organization_id' => $user->organization_id,
         'company_name' => 'Dental Care by Dr. Pradeep',
@@ -285,13 +297,19 @@ it('includes bank payment details on the invoice pdf', function () {
         ->firstOrFail();
     $invoice->load(['client', 'organization', 'lines.clientService.serviceType']);
 
+    $logoFile = public_path('brand/arkceylon-logo.png');
     $html = view('pdf.invoice', [
         'invoice' => $invoice,
         'organization' => $invoice->organization,
         'client' => $invoice->client,
+        'logoPath' => is_file($logoFile)
+            ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoFile))
+            : null,
     ])->render();
 
     expect($html)
+        ->toContain('alt=""')
+        ->not->toContain('alt="ARKCeylon Innovations (PVT) LTD"')
         ->toContain('ARKCeylon Innovations (PVT) LTD')
         ->toContain('INNOVATION • TECHNOLOGY • GROWTH')
         ->toContain('Dental Care by Dr. Pradeep')
@@ -303,10 +321,12 @@ it('includes bank payment details on the invoice pdf', function () {
         ->toContain('Not included')
         ->toContain('TOTAL DUE');
 
-    $this->actingAs($user)
+    $pdf = $this->actingAs($user)
         ->get("/invoices/{$invoice->id}/pdf")
         ->assertOk()
         ->assertHeader('content-type', 'application/pdf');
+
+    expect($pdf->getContent())->toContain('/Subtype /Image');
 });
 
 it('downloads a receipt only after invoice is paid', function () {

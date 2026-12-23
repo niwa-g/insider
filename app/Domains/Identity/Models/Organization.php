@@ -67,7 +67,10 @@ class Organization extends Model
             return null;
         }
 
-        return Storage::disk('public')->url($this->logo_path);
+        $url = Storage::disk('public')->url($this->logo_path);
+        $version = $this->updated_at?->timestamp;
+
+        return $version ? $url.'?v='.$version : $url;
     }
 
     public function departments(): HasMany

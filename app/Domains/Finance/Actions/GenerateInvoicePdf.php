@@ -19,25 +19,52 @@ class GenerateInvoicePdf
             'lines.clientService.serviceType',
         ]);
 
-        $logoPath = null;
-        if ($invoice->organization?->logo_path) {
-            $stored = Storage::disk('public')->path($invoice->organization->logo_path);
-            $logoPath = is_file($stored) ? $stored : null;
-        }
-        if (! $logoPath && $invoice->organization?->slug === 'arkceylon') {
-            $fallback = public_path('brand/arkceylon-logo.png');
-            $logoPath = is_file($fallback) ? $fallback : null;
-        }
-
         $pdf = Pdf::loadView('pdf.invoice', [
             'invoice' => $invoice,
             'organization' => $invoice->organization,
             'client' => $invoice->client,
-            'logoPath' => $logoPath,
+            'logoPath' => $this->logoDataUri($invoice),
         ])->setPaper('a4');
 
         $filename = str_replace(['/', '\\'], '-', $invoice->number).'.pdf';
 
         return $pdf->download($filename);
+    }
+
+    private function logoDataUri(Invoice $invoice): ?string
+    {
+        $disk = Storage::disk('public');
+        $path = $invoice->organization?->logo_path;
+
+        if ($path && $disk->exists($path)) {
+            return $this->encodeLogo($disk->get($path), $disk->mimeType($path) ?: null);
+        }
+
+        if ($invoice->organization?->slug === 'arkceylon') {
+            $fallback = public_path('brand/arkceylon-logo.png');
+            if (is_file($fallback)) {
+                return $this->encodeLogo((string) file_get_contents($fallback), 'image/png');
+            }
+        }
+
+        return null;
+    }
+
+    private function encodeLogo(string $binary, ?string $mime): string
+    {
+        $mime = $mime ?: 'image/png';
+
+        if (! in_array($mime, ['image/png', 'image/jpeg', 'image/gif'], true) && function_exists('imagecreatefromstring')) {
+            $image = @imagecreatefromstring($binary);
+            if ($image !== false) {
+                ob_start();
+                imagepng($image);
+                $binary = (string) ob_get_clean();
+                imagedestroy($image);
+                $mime = 'image/png';
+            }
+        }
+
+        return 'data:'.$mime.';base64,'.base64_encode($binary);
     }
 }

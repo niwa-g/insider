@@ -79,6 +79,7 @@ it('shows and updates company profile', function () {
     expect($org->name)->toBe('Cypherhost Ops')
         ->and($org->legal_name)->toBe('Cypherhost Pte Ltd')
         ->and($org->logo_path)->not->toBeNull();
+    Storage::disk('public')->assertExists($org->logo_path);
 });
 
 it('lists org users with users.view', function () {

@@ -182,7 +182,7 @@
         <tr>
             <td style="width: 78px;">
                 @if ($logo)
-                    <img class="logo" src="{{ $logo }}" alt="{{ $company }}">
+                    <img class="logo" src="{{ $logo }}" alt="">
                 @endif
             </td>
             <td>

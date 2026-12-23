@@ -1,5 +1,5 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Organization = {
@@ -38,6 +38,10 @@ type Props = {
 export default function OrganizationEdit({ organization, can }: Props) {
     const { flash } = usePage<{ flash?: { success?: string } }>().props;
     const [preview, setPreview] = useState<string | null>(organization.logo_url);
+
+    useEffect(() => {
+        setPreview(organization.logo_url);
+    }, [organization.logo_url]);
 
     const { data, setData, post, processing, errors } = useForm({
         name: organization.name ?? '',
