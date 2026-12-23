@@ -5,14 +5,17 @@ namespace App\Http\Controllers\Catalog;
 use App\Domains\Catalog\Actions\DeleteClientService;
 use App\Domains\Catalog\Actions\EnsureClientServiceHistory;
 use App\Domains\Catalog\Actions\UpsertClientService;
+use App\Domains\Catalog\Actions\UpsertClientServiceHistory;
 use App\Domains\Catalog\Enums\BillingCycle;
 use App\Domains\Catalog\Enums\BillingType;
 use App\Domains\Catalog\Enums\ClientServiceStatus;
 use App\Domains\Catalog\Models\ClientService;
+use App\Domains\Catalog\Models\ClientServiceHistory;
 use App\Domains\Catalog\Models\ServiceType;
 use App\Domains\Crm\Models\Client;
 use App\Domains\Finance\Models\Vendor;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Catalog\UpsertClientServiceHistoryRequest;
 use App\Http\Requests\Catalog\UpsertClientServiceRequest;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -114,6 +117,7 @@ class ClientServiceController extends Controller
                 'selling_price_base' => $clientService->selling_price_base,
                 'cost' => $clientService->cost,
                 'cost_base' => $clientService->cost_base,
+                'fx_rate' => $clientService->fx_rate,
                 'notes' => $clientService->notes,
                 'client' => $clientService->client,
                 'service_type' => $clientService->serviceType,
@@ -190,5 +194,47 @@ class ClientServiceController extends Controller
         return redirect()
             ->route('client-services.index')
             ->with('success', 'Client service deleted.');
+    }
+
+    public function storeHistory(
+        UpsertClientServiceHistoryRequest $request,
+        ClientService $clientService,
+        UpsertClientServiceHistory $action,
+    ): RedirectResponse {
+        $action->handle($clientService, $request->validated());
+
+        return redirect()
+            ->route('client-services.show', $clientService)
+            ->with('success', 'History entry added.');
+    }
+
+    public function updateHistory(
+        UpsertClientServiceHistoryRequest $request,
+        ClientService $clientService,
+        ClientServiceHistory $history,
+        UpsertClientServiceHistory $action,
+    ): RedirectResponse {
+        $this->ensureHistoryBelongsToService($clientService, $history);
+        $action->handle($clientService, $request->validated(), $history);
+
+        return redirect()
+            ->route('client-services.show', $clientService)
+            ->with('success', 'History entry updated.');
+    }
+
+    public function destroyHistory(ClientService $clientService, ClientServiceHistory $history): RedirectResponse
+    {
+        $this->authorize('update', $clientService);
+        $this->ensureHistoryBelongsToService($clientService, $history);
+        $history->delete();
+
+        return redirect()
+            ->route('client-services.show', $clientService)
+            ->with('success', 'History entry deleted.');
+    }
+
+    private function ensureHistoryBelongsToService(ClientService $clientService, ClientServiceHistory $history): void
+    {
+        abort_unless($history->client_service_id === $clientService->id, 404);
     }
 }

@@ -253,6 +253,55 @@ it('records fee history from the original start date', function () {
             ->where('history.1.event', 'price_changed'));
 });
 
+it('lets users add and edit client service history', function () {
+    $user = seedCatalogUser();
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
+    $service = ClientService::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_id' => $client->id,
+        'service_type_id' => $type->id,
+        'selling_price' => 100,
+        'currency' => 'LKR',
+        'start_date' => '2025-01-01',
+    ]);
+
+    $this->actingAs($user)
+        ->post("/client-services/{$service->id}/history", [
+            'event' => 'price_changed',
+            'occurred_on' => '2025-06-01',
+            'period_start' => '2025-06-01',
+            'period_end' => '2025-12-31',
+            'currency' => 'LKR',
+            'cost' => 40,
+            'selling_price' => 80,
+            'notes' => 'Old hosting fee',
+        ])
+        ->assertRedirect("/client-services/{$service->id}");
+
+    $history = $service->histories()->where('notes', 'Old hosting fee')->firstOrFail();
+    expect((float) $history->selling_price)->toBe(80.0)
+        ->and($history->occurred_on?->toDateString())->toBe('2025-06-01');
+
+    $this->actingAs($user)
+        ->put("/client-services/{$service->id}/history/{$history->id}", [
+            'event' => 'renewed',
+            'occurred_on' => '2025-06-01',
+            'period_start' => '2025-06-01',
+            'period_end' => '2026-05-31',
+            'currency' => 'LKR',
+            'cost' => 40,
+            'selling_price' => 90,
+            'notes' => 'Corrected renewal fee',
+        ])
+        ->assertRedirect("/client-services/{$service->id}");
+
+    $history->refresh();
+    expect($history->event)->toBe('renewed')
+        ->and((float) $history->selling_price)->toBe(90.0)
+        ->and($history->notes)->toBe('Corrected renewal fee');
+});
+
 it('denies catalog create without permission', function () {
     $user = seedCatalogUser();
     $user->syncRoles([]);

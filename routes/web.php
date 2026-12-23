@@ -104,6 +104,12 @@ Route::middleware(['auth', SetCurrentOrganization::class])->group(function () {
         ->except(['show']);
     Route::resource('client-services', ClientServiceController::class)
         ->parameters(['client-services' => 'client_service']);
+    Route::post('/client-services/{client_service}/history', [ClientServiceController::class, 'storeHistory'])
+        ->name('client-services.history.store');
+    Route::put('/client-services/{client_service}/history/{history}', [ClientServiceController::class, 'updateHistory'])
+        ->name('client-services.history.update');
+    Route::delete('/client-services/{client_service}/history/{history}', [ClientServiceController::class, 'destroyHistory'])
+        ->name('client-services.history.destroy');
 
     Route::get('/renewals', [RenewalController::class, 'index'])->name('renewals.index');
     Route::post('/renewals/{renewal}/renew', [RenewalController::class, 'renew'])->name('renewals.renew');
