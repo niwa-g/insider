@@ -169,6 +169,41 @@ it('denies financial entry access without permission', function () {
         ->assertForbidden();
 });
 
+it('numbers invoices by year client code and yearly sequence', function () {
+    $user = seedFinanceUser(['invoices.view', 'invoices.create']);
+    $client = Client::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_code' => 'PRADEEP',
+    ]);
+
+    $payload = [
+        'client_id' => $client->id,
+        'issue_date' => '2026-11-11',
+        'discount_type' => 'flat',
+        'discount_value' => 0,
+        'tax_amount' => 0,
+        'lines' => [
+            [
+                'description' => 'Hosting renewal',
+                'quantity' => 1,
+                'unit_price' => 6500,
+                'client_service_id' => null,
+            ],
+        ],
+    ];
+
+    $this->actingAs($user)->post('/invoices', $payload)->assertRedirect();
+    $this->actingAs($user)->post('/invoices', $payload)->assertRedirect();
+
+    $numbers = \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->orderBy('number')
+        ->pluck('number')
+        ->all();
+
+    expect($numbers)->toBe(['2026-PRADEEP-001', '2026-PRADEEP-002']);
+});
+
 it('downloads an invoice as pdf', function () {
     $user = seedFinanceUser(['invoices.view', 'invoices.create']);
     $client = Client::factory()->create(['organization_id' => $user->organization_id]);
