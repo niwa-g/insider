@@ -6,6 +6,7 @@ type Organization = {
     id: string;
     name: string;
     legal_name: string | null;
+    tagline: string | null;
     slug: string;
     website: string | null;
     email: string | null;
@@ -17,6 +18,10 @@ type Organization = {
     postal_code: string | null;
     country: string | null;
     tax_id: string | null;
+    bank_name: string | null;
+    bank_account_name: string | null;
+    bank_account_number: string | null;
+    bank_branch: string | null;
     primary_color: string | null;
     timezone: string;
     currency: string;
@@ -37,6 +42,7 @@ export default function OrganizationEdit({ organization, can }: Props) {
     const { data, setData, post, processing, errors } = useForm({
         name: organization.name ?? '',
         legal_name: organization.legal_name ?? '',
+        tagline: organization.tagline ?? '',
         slug: organization.slug ?? '',
         website: organization.website ?? '',
         email: organization.email ?? '',
@@ -48,6 +54,10 @@ export default function OrganizationEdit({ organization, can }: Props) {
         postal_code: organization.postal_code ?? '',
         country: organization.country ?? '',
         tax_id: organization.tax_id ?? '',
+        bank_name: organization.bank_name ?? '',
+        bank_account_name: organization.bank_account_name ?? '',
+        bank_account_number: organization.bank_account_number ?? '',
+        bank_branch: organization.bank_branch ?? '',
         primary_color: organization.primary_color ?? '#1a5cff',
         timezone: organization.timezone ?? 'UTC',
         currency: organization.currency ?? 'LKR',
@@ -141,6 +151,9 @@ export default function OrganizationEdit({ organization, can }: Props) {
                         <Field label="Legal name" error={errors.legal_name}>
                             <input className="field" value={data.legal_name} disabled={!can.update} onChange={(e) => setData('legal_name', e.target.value)} />
                         </Field>
+                        <Field label="Tagline" error={errors.tagline}>
+                            <input className="field" value={data.tagline} disabled={!can.update} onChange={(e) => setData('tagline', e.target.value)} />
+                        </Field>
                         <Field label="Slug" error={errors.slug}>
                             <input className="field" value={data.slug} disabled={!can.update} onChange={(e) => setData('slug', e.target.value)} required />
                         </Field>
@@ -179,6 +192,24 @@ export default function OrganizationEdit({ organization, can }: Props) {
                         </Field>
                         <Field label="Country (ISO-2)" error={errors.country}>
                             <input className="field" value={data.country} disabled={!can.update} maxLength={2} onChange={(e) => setData('country', e.target.value.toUpperCase())} />
+                        </Field>
+                    </div>
+                </section>
+
+                <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+                    <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Payment details</h3>
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <Field label="Bank" error={errors.bank_name}>
+                            <input className="field" value={data.bank_name} disabled={!can.update} onChange={(e) => setData('bank_name', e.target.value)} />
+                        </Field>
+                        <Field label="Account name" error={errors.bank_account_name}>
+                            <input className="field" value={data.bank_account_name} disabled={!can.update} onChange={(e) => setData('bank_account_name', e.target.value)} />
+                        </Field>
+                        <Field label="Account number" error={errors.bank_account_number}>
+                            <input className="field" value={data.bank_account_number} disabled={!can.update} onChange={(e) => setData('bank_account_number', e.target.value)} />
+                        </Field>
+                        <Field label="Branch" error={errors.bank_branch}>
+                            <input className="field" value={data.bank_branch} disabled={!can.update} onChange={(e) => setData('bank_branch', e.target.value)} />
                         </Field>
                     </div>
                 </section>

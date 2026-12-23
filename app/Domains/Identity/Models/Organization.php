@@ -21,6 +21,7 @@ class Organization extends Model
     protected $fillable = [
         'name',
         'legal_name',
+        'tagline',
         'slug',
         'logo_path',
         'website',
@@ -33,6 +34,10 @@ class Organization extends Model
         'postal_code',
         'country',
         'tax_id',
+        'bank_name',
+        'bank_account_name',
+        'bank_account_number',
+        'bank_branch',
         'primary_color',
         'timezone',
         'currency',

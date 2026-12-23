@@ -13,7 +13,7 @@ class GenerateInvoicePdf
         $invoice->loadMissing([
             'client',
             'organization',
-            'lines',
+            'lines.clientService.serviceType',
         ]);
 
         $pdf = Pdf::loadView('pdf.invoice', [

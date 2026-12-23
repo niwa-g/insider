@@ -27,6 +27,7 @@ class UpdateOrganizationRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'legal_name' => ['nullable', 'string', 'max:255'],
+            'tagline' => ['nullable', 'string', 'max:255'],
             'slug' => [
                 'required',
                 'string',
@@ -44,6 +45,10 @@ class UpdateOrganizationRequest extends FormRequest
             'postal_code' => ['nullable', 'string', 'max:40'],
             'country' => ['nullable', 'string', 'size:2'],
             'tax_id' => ['nullable', 'string', 'max:80'],
+            'bank_name' => ['nullable', 'string', 'max:255'],
+            'bank_account_name' => ['nullable', 'string', 'max:255'],
+            'bank_account_number' => ['nullable', 'string', 'max:80'],
+            'bank_branch' => ['nullable', 'string', 'max:120'],
             'primary_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'timezone' => ['required', 'timezone'],
             'currency' => ['required', 'string', 'size:3', 'in:LKR,USD'],

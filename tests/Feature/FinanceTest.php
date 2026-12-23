@@ -202,6 +202,78 @@ it('downloads an invoice as pdf', function () {
         ->assertHeader('content-type', 'application/pdf');
 });
 
+it('includes bank payment details on the invoice pdf', function () {
+    $user = seedFinanceUser(['invoices.view', 'invoices.create']);
+    $organization = Organization::query()->findOrFail($user->organization_id);
+    $organization->update([
+        'legal_name' => 'ARKCeylon Innovations (PVT) LTD',
+        'tagline' => 'INNOVATION • TECHNOLOGY • GROWTH',
+        'website' => 'https://arkceylon.com',
+        'email' => 'info@arkceylon.com',
+        'phone' => '+94 77 8111 886',
+        'country' => 'LK',
+        'bank_name' => 'Commercial Bank',
+        'bank_account_name' => 'Arkceylon Innovations PVT LTD',
+        'bank_account_number' => '1000785133',
+        'bank_branch' => 'Borella',
+    ]);
+    $client = Client::factory()->create([
+        'organization_id' => $user->organization_id,
+        'company_name' => 'Dental Care by Dr. Pradeep',
+        'address' => '97A, Kandy Road, Matale',
+        'country' => 'LK',
+    ]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'issue_date' => '2026-11-11',
+            'due_date' => '2026-11-11',
+            'discount_type' => 'flat',
+            'discount_value' => 0,
+            'tax_amount' => 0,
+            'notes' => 'This invoice is for a one-year hosting renewal.',
+            'lines' => [
+                [
+                    'description' => 'Hosting renewal – 1 year',
+                    'quantity' => 1,
+                    'unit_price' => 6500,
+                    'client_service_id' => null,
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = \App\Domains\Finance\Models\Invoice::query()
+        ->where('client_id', $client->id)
+        ->latest()
+        ->firstOrFail();
+    $invoice->load(['client', 'organization', 'lines.clientService.serviceType']);
+
+    $html = view('pdf.invoice', [
+        'invoice' => $invoice,
+        'organization' => $invoice->organization,
+        'client' => $invoice->client,
+    ])->render();
+
+    expect($html)
+        ->toContain('ARKCeylon Innovations (PVT) LTD')
+        ->toContain('INNOVATION • TECHNOLOGY • GROWTH')
+        ->toContain('Dental Care by Dr. Pradeep')
+        ->toContain('Commercial Bank')
+        ->toContain('Arkceylon Innovations PVT LTD')
+        ->toContain('1000785133')
+        ->toContain('Borella')
+        ->toContain('Please use '.$invoice->number.' as the payment reference.')
+        ->toContain('Not included')
+        ->toContain('TOTAL DUE');
+
+    $this->actingAs($user)
+        ->get("/invoices/{$invoice->id}/pdf")
+        ->assertOk()
+        ->assertHeader('content-type', 'application/pdf');
+});
+
 it('downloads a receipt only after invoice is paid', function () {
     $user = seedFinanceUser(['invoices.view', 'invoices.create', 'invoices.update']);
     $client = Client::factory()->create(['organization_id' => $user->organization_id]);
