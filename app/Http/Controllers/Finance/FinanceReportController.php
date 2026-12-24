@@ -39,6 +39,8 @@ class FinanceReportController extends Controller
             'ytd' => $ytd,
             'monthlyBreakdown' => $calculator->monthlyBreakdown($orgId, $clientId, $from, $to)->all(),
             'byClient' => $calculator->byClient($orgId, $from, $to),
+            'byVendor' => $calculator->byVendor($orgId, $from, $to),
+            'byService' => $calculator->byService($orgId, $from, $to),
             'clients' => Client::query()->orderBy('company_name')->get(['id', 'company_name']),
         ]);
     }

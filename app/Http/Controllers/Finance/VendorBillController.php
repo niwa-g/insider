@@ -6,8 +6,11 @@ use App\Domains\Catalog\Models\ClientService;
 use App\Domains\Crm\Models\Client;
 use App\Domains\Finance\Actions\RecordVendorBillPayment;
 use App\Domains\Finance\Actions\UpsertVendorBill;
+use App\Domains\Finance\Enums\BillLineAllocation;
+use App\Domains\Finance\Enums\FinancialEntryCategory;
 use App\Domains\Finance\Enums\PaymentMethod;
 use App\Domains\Finance\Enums\VendorBillStatus;
+use App\Domains\Finance\Models\MoneyAccount;
 use App\Domains\Finance\Models\Vendor;
 use App\Domains\Finance\Models\VendorBill;
 use App\Http\Controllers\Controller;
@@ -52,7 +55,7 @@ class VendorBillController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $this->authorize('create', VendorBill::class);
 
@@ -60,7 +63,10 @@ class VendorBillController extends Controller
             'bill' => null,
             'vendors' => Vendor::query()->where('status', 'active')->orderBy('name')->get(['id', 'name']),
             'clients' => Client::query()->orderBy('company_name')->get(['id', 'company_name']),
-            'clientServices' => ClientService::query()->orderBy('name')->get(['id', 'name', 'client_id', 'vendor_id', 'cost']),
+            'clientServices' => ClientService::query()->orderBy('name')->get(['id', 'name', 'client_id', 'vendor_id', 'cost', 'currency']),
+            'allocations' => BillLineAllocation::options(),
+            'categories' => FinancialEntryCategory::options(),
+            'currency' => $request->user()?->organization?->currency ?: 'LKR',
         ]);
     }
 
@@ -68,6 +74,7 @@ class VendorBillController extends Controller
     {
         $data = $request->validated();
         $data['organization_id'] = $request->user()->organization_id;
+        $data['currency'] = $data['currency'] ?? ($request->user()->organization?->currency ?: 'LKR');
         $bill = $action->handle(null, $data);
 
         return redirect()->route('vendor-bills.show', $bill)->with('success', 'Vendor bill created.');
@@ -81,7 +88,11 @@ class VendorBillController extends Controller
             'client:id,company_name',
             'clientService:id,name',
             'payments.recordedBy:id,name',
+            'payments.moneyAccount:id,name',
+            'lines.client:id,company_name',
+            'lines.clientService:id,name',
             'financialEntries',
+            'creditNotes',
         ]);
 
         return Inertia::render('Finance/VendorBills/Show', [
@@ -89,10 +100,16 @@ class VendorBillController extends Controller
                 ...$vendorBill->toArray(),
                 'status' => $vendorBill->getRawOriginal('status'),
                 'amount_paid' => $vendorBill->amountPaid(),
+                'amount_credited' => $vendorBill->amountCredited(),
                 'balance_due' => $vendorBill->balanceDue(),
+                'lines' => $vendorBill->lines->map(fn ($line) => [
+                    ...$line->toArray(),
+                    'allocation' => $line->getRawOriginal('allocation'),
+                ])->all(),
                 'payments' => $vendorBill->payments->map(fn ($p) => [
                     ...$p->toArray(),
                     'method' => $p->getRawOriginal('method'),
+                    'account_name' => $p->moneyAccount?->name,
                 ])->all(),
                 'cost_entries' => $vendorBill->financialEntries->map(fn ($e) => [
                     'id' => $e->id,
@@ -103,6 +120,7 @@ class VendorBillController extends Controller
                 ])->all(),
             ],
             'paymentMethods' => PaymentMethod::options(),
+            'moneyAccounts' => MoneyAccount::optionsFor(),
             'can' => [
                 'update' => request()->user()?->can('update', $vendorBill) ?? false,
             ],
@@ -137,6 +155,7 @@ class VendorBillController extends Controller
                 'method' => PaymentMethod::Other->value,
                 'paid_on' => now()->toDateString(),
                 'notes' => 'Marked paid in full',
+                'money_account_id' => MoneyAccount::defaultBankId($vendorBill->organization_id),
             ]);
         } catch (\InvalidArgumentException $e) {
             return back()->withErrors(['payment' => $e->getMessage()]);

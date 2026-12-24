@@ -31,15 +31,17 @@ type Props = {
         } | null;
     };
     paymentMethods: Record<string, string>;
+    moneyAccounts?: Array<{ id: string; name: string }>;
     can: { approve: boolean; pay: boolean; delete: boolean; isClaimant: boolean };
 };
 
-export default function ExpenseClaimShow({ claim, paymentMethods, can }: Props) {
+export default function ExpenseClaimShow({ claim, paymentMethods, moneyAccounts = [], can }: Props) {
     const [rejecting, setRejecting] = useState(false);
     const reject = useForm({ rejection_reason: '' });
     const pay = useForm({
         method: 'bank_transfer',
         paid_on: new Date().toISOString().slice(0, 10),
+        paid_from_account_id: moneyAccounts[0]?.id ?? '',
     });
 
     function submitReject(e: FormEvent) {
@@ -212,6 +214,21 @@ export default function ExpenseClaimShow({ claim, paymentMethods, can }: Props) 
                             />
                         </label>
                     </div>
+                    {moneyAccounts.length > 0 && (
+                        <label className="block text-xs font-medium text-slate-500">
+                            Paid from
+                            <select
+                                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                                value={pay.data.paid_from_account_id}
+                                onChange={(e) => pay.setData('paid_from_account_id', e.target.value)}
+                                required
+                            >
+                                {moneyAccounts.map((account) => (
+                                    <option key={account.id} value={account.id}>{account.name}</option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
                     <button type="submit" disabled={pay.processing} className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-50">
                         Mark paid
                     </button>

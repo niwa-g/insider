@@ -96,6 +96,7 @@ class ExpenseClaimController extends Controller
             'client:id,company_name',
             'clientService:id,name',
             'financialEntry:id,description,amount,status,occurred_on',
+            'paidFromAccount:id,name',
         ]);
 
         return Inertia::render('Finance/ExpenseClaims/Show', [
@@ -106,6 +107,7 @@ class ExpenseClaimController extends Controller
                 'receipt_url' => $expenseClaim->receiptUrl(),
             ],
             'paymentMethods' => PaymentMethod::options(),
+            'moneyAccounts' => \App\Domains\Finance\Models\MoneyAccount::optionsFor(),
             'can' => [
                 'approve' => request()->user()?->can('approve', $expenseClaim) ?? false,
                 'pay' => request()->user()?->can('pay', $expenseClaim) ?? false,

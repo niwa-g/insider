@@ -19,6 +19,7 @@ class PayExpenseClaimRequest extends FormRequest
         return [
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'paid_on' => ['required', 'date'],
+            'paid_from_account_id' => ['nullable', 'ulid', 'exists:money_accounts,id'],
         ];
     }
 }

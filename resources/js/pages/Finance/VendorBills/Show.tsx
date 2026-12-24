@@ -1,7 +1,10 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { FormEvent } from 'react';
 import { formatDate } from '@/lib/datetime';
+import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
+
+type Account = { id: string; name: string; type: string };
 
 type Props = {
     bill: {
@@ -10,19 +13,28 @@ type Props = {
         status: string;
         description: string;
         amount: string;
+        currency?: string;
         amount_paid: number;
+        amount_credited?: number;
         balance_due: number;
         issue_date: string;
         due_date: string | null;
         vendor?: { id: string; name: string; email: string | null };
-        client?: { id: string; company_name: string } | null;
-        client_service?: { id: string; name: string } | null;
+        lines?: Array<{
+            id: string;
+            description: string;
+            amount: string;
+            allocation: string;
+            client?: { company_name: string } | null;
+            client_service?: { name: string } | null;
+        }>;
         payments: Array<{
             id: string;
             amount: string;
             method: string;
             paid_on: string;
             reference: string | null;
+            account_name?: string | null;
         }>;
         cost_entries: Array<{
             id: string;
@@ -33,10 +45,13 @@ type Props = {
         }>;
     };
     paymentMethods: Record<string, string>;
+    moneyAccounts?: Account[];
     can: { update: boolean };
 };
 
-export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
+export default function VendorBillShow({ bill, paymentMethods, moneyAccounts = [], can }: Props) {
+    const currency = bill.currency || usePage<{ organization?: { currency?: string } }>().props.organization?.currency || 'LKR';
+    const money = (amount: number | string) => formatMoney(amount, currency);
     const canPay = can.update && (bill.status === 'open' || bill.status === 'partial') && bill.balance_due > 0;
     const { data, setData, post, processing, errors, reset } = useForm({
         amount: bill.balance_due > 0 ? String(bill.balance_due) : '',
@@ -44,6 +59,7 @@ export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
         paid_on: new Date().toISOString().slice(0, 10),
         reference: '',
         notes: '',
+        money_account_id: moneyAccounts[0]?.id ?? '',
     });
 
     function submitPayment(e: FormEvent) {
@@ -63,12 +79,8 @@ export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
                     <p className="mt-1 text-sm text-slate-600">{bill.description}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    {canPay && (
-                        <button
-                            type="button"
-                            onClick={() => router.post(`/vendor-bills/${bill.id}/pay`)}
-                            className="rounded-lg bg-green-600 px-3 py-2 text-sm text-white"
-                        >
+                    {canPay && moneyAccounts.length === 0 && (
+                        <button type="button" onClick={() => router.post(`/vendor-bills/${bill.id}/pay`)} className="rounded-lg bg-green-600 px-3 py-2 text-sm text-white">
                             Pay in full
                         </button>
                     )}
@@ -79,15 +91,15 @@ export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
             <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Amount</p>
-                    <p className="font-medium tabular-nums">${Number(bill.amount).toFixed(2)}</p>
+                    <p className="font-medium tabular-nums">{money(bill.amount)}</p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Paid</p>
-                    <p className="font-medium tabular-nums">${Number(bill.amount_paid).toFixed(2)}</p>
+                    <p className="font-medium tabular-nums">{money(bill.amount_paid)}</p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Balance due</p>
-                    <p className="font-medium tabular-nums">${Number(bill.balance_due).toFixed(2)}</p>
+                    <p className="font-medium tabular-nums">{money(bill.balance_due)}</p>
                 </div>
                 <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
                     <p className="text-xs text-slate-500">Due date</p>
@@ -95,10 +107,31 @@ export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
                 </div>
             </div>
 
-            {(bill.client || bill.client_service) && (
-                <div className="mb-6 rounded-lg border border-slate-200 p-4 text-sm dark:border-slate-800">
-                    {bill.client && <p>Client: {bill.client.company_name}</p>}
-                    {bill.client_service && <p>Service: {bill.client_service.name}</p>}
+            {bill.lines && bill.lines.length > 0 && (
+                <div className="mb-6 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+                    <table className="min-w-full text-sm">
+                        <thead className="bg-slate-50 dark:bg-slate-900">
+                            <tr>
+                                <th className="px-4 py-2 text-left">Line</th>
+                                <th className="px-4 py-2 text-left">Allocation</th>
+                                <th className="px-4 py-2 text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {bill.lines.map((line) => (
+                                <tr key={line.id} className="border-t border-slate-200 dark:border-slate-800">
+                                    <td className="px-4 py-2">
+                                        {line.description}
+                                        {(line.client || line.client_service) && (
+                                            <p className="text-xs text-slate-500">{[line.client?.company_name, line.client_service?.name].filter(Boolean).join(' · ')}</p>
+                                        )}
+                                    </td>
+                                    <td className="px-4 py-2 capitalize">{line.allocation.replace('_', ' ')}</td>
+                                    <td className="px-4 py-2 text-right tabular-nums">{money(line.amount)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
             )}
 
@@ -123,6 +156,16 @@ export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
                                 </select>
                             </label>
                         </div>
+                        {moneyAccounts.length > 0 && (
+                            <label className="block text-xs font-medium text-slate-500">
+                                Paid from
+                                <select className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" value={data.money_account_id} onChange={(e) => setData('money_account_id', e.target.value)} required>
+                                    {moneyAccounts.map((account) => (
+                                        <option key={account.id} value={account.id}>{account.name}</option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
                         <label className="block text-xs font-medium text-slate-500">
                             Paid on
                             <input type="date" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" value={data.paid_on} onChange={(e) => setData('paid_on', e.target.value)} required />
@@ -141,8 +184,8 @@ export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
                         <ul className="space-y-2 text-sm">
                             {bill.payments.map((p) => (
                                 <li key={p.id} className="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
-                                    <span className="capitalize text-slate-500">{p.method.replace('_', ' ')} · {formatDate(p.paid_on)}</span>
-                                    <span className="tabular-nums font-medium">${Number(p.amount).toFixed(2)}</span>
+                                    <span className="capitalize text-slate-500">{p.method.replace('_', ' ')} · {formatDate(p.paid_on)}{p.account_name ? ` · ${p.account_name}` : ''}</span>
+                                    <span className="tabular-nums font-medium">{money(p.amount)}</span>
                                 </li>
                             ))}
                         </ul>
@@ -152,7 +195,7 @@ export default function VendorBillShow({ bill, paymentMethods, can }: Props) {
                             <p className="mb-1 text-xs font-medium text-slate-500">Linked cost entries</p>
                             {bill.cost_entries.map((entry) => (
                                 <p key={entry.id} className="text-sm">
-                                    {entry.description} · ${Number(entry.amount).toFixed(2)}
+                                    {entry.description} · {money(entry.amount)}
                                     <span className="ml-1 capitalize text-slate-500">({entry.status})</span>
                                 </p>
                             ))}

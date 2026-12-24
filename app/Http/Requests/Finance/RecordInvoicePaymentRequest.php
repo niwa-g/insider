@@ -24,6 +24,7 @@ class RecordInvoicePaymentRequest extends FormRequest
             'paid_on' => ['required', 'date'],
             'reference' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
+            'money_account_id' => ['nullable', 'ulid', 'exists:money_accounts,id'],
         ];
     }
 }

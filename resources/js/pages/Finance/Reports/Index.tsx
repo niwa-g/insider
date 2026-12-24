@@ -1,5 +1,6 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import { formatMoney } from '@/lib/money';
 import AppLayout from '../../../layouts/AppLayout';
 
 type Props = {
@@ -10,12 +11,10 @@ type Props = {
     ytd: { revenue: number; cost: number; profit: number };
     monthlyBreakdown: Array<{ month: string; revenue: number; cost: number; profit: number }>;
     byClient: Array<{ client_id: string; company_name: string; revenue: number; cost: number; profit: number }>;
+    byVendor: Array<{ vendor_id: string | null; vendor_name: string; cost: number }>;
+    byService: Array<{ client_service_id: string | null; service_name: string; cost: number }>;
     clients: Array<{ id: string; company_name: string }>;
 };
-
-function fmt(n: number) {
-    return `$${n.toFixed(2)}`;
-}
 
 function Kpi({ label, value }: { label: string; value: string }) {
     return (
@@ -26,7 +25,9 @@ function Kpi({ label, value }: { label: string; value: string }) {
     );
 }
 
-export default function FinanceReportsIndex({ filters, mrr, period, monthly, ytd, monthlyBreakdown, byClient, clients }: Props) {
+export default function FinanceReportsIndex({ filters, mrr, period, monthly, ytd, monthlyBreakdown, byClient, byVendor = [], byService = [], clients }: Props) {
+    const currency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
+    const fmt = (n: number) => formatMoney(n, currency);
     const [clientId, setClientId] = useState(filters.client_id ?? '');
     const [from, setFrom] = useState(filters.from ?? '');
     const [to, setTo] = useState(filters.to ?? '');
@@ -84,6 +85,54 @@ export default function FinanceReportsIndex({ filters, mrr, period, monthly, ytd
                                 <td className="px-4 py-2 text-right">{fmt(row.profit)}</td>
                             </tr>
                         ))}
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 className="mb-2 text-lg font-medium">Cost by vendor</h2>
+            <div className="mb-8 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+                <table className="min-w-full text-sm">
+                    <thead className="bg-slate-50 dark:bg-slate-900">
+                        <tr>
+                            <th className="px-4 py-2 text-left">Vendor</th>
+                            <th className="px-4 py-2 text-right">Cost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {byVendor.length === 0 ? (
+                            <tr><td colSpan={2} className="px-4 py-4 text-center text-slate-500">No vendor cost for selected period</td></tr>
+                        ) : (
+                            byVendor.map((row) => (
+                                <tr key={`${row.vendor_id ?? 'none'}-${row.vendor_name}`} className="border-t border-slate-200 dark:border-slate-800">
+                                    <td className="px-4 py-2">{row.vendor_name}</td>
+                                    <td className="px-4 py-2 text-right">{fmt(row.cost)}</td>
+                                </tr>
+                            ))
+                        )}
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 className="mb-2 text-lg font-medium">Cost by service</h2>
+            <div className="mb-8 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+                <table className="min-w-full text-sm">
+                    <thead className="bg-slate-50 dark:bg-slate-900">
+                        <tr>
+                            <th className="px-4 py-2 text-left">Service</th>
+                            <th className="px-4 py-2 text-right">Cost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {byService.length === 0 ? (
+                            <tr><td colSpan={2} className="px-4 py-4 text-center text-slate-500">No service cost for selected period</td></tr>
+                        ) : (
+                            byService.map((row) => (
+                                <tr key={`${row.client_service_id ?? 'unallocated'}-${row.service_name}`} className="border-t border-slate-200 dark:border-slate-800">
+                                    <td className="px-4 py-2">{row.service_name}</td>
+                                    <td className="px-4 py-2 text-right">{fmt(row.cost)}</td>
+                                </tr>
+                            ))
+                        )}
                     </tbody>
                 </table>
             </div>

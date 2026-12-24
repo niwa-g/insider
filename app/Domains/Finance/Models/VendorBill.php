@@ -67,6 +67,16 @@ class VendorBill extends Model
         return $this->hasMany(VendorBillPayment::class)->latest('paid_on')->latest('created_at');
     }
 
+    public function lines(): HasMany
+    {
+        return $this->hasMany(VendorBillLine::class)->orderBy('sort_order');
+    }
+
+    public function creditNotes(): HasMany
+    {
+        return $this->hasMany(CreditNote::class);
+    }
+
     public function financialEntries(): HasMany
     {
         return $this->hasMany(FinancialEntry::class);
@@ -77,8 +87,15 @@ class VendorBill extends Model
         return round((float) $this->payments()->sum('amount'), 2);
     }
 
+    public function amountCredited(): float
+    {
+        return round((float) $this->creditNotes()
+            ->where('status', '!=', \App\Domains\Finance\Enums\CreditNoteStatus::Void)
+            ->sum('amount'), 2);
+    }
+
     public function balanceDue(): float
     {
-        return max(0, round((float) $this->amount - $this->amountPaid(), 2));
+        return max(0, round((float) $this->amount - $this->amountPaid() - $this->amountCredited(), 2));
     }
 }

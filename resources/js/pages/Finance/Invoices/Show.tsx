@@ -59,11 +59,12 @@ type Props = {
         }>;
     };
     paymentMethods: Record<string, string>;
+    moneyAccounts?: Array<{ id: string; name: string }>;
     statuses: Record<string, string>;
     can: { update: boolean; delete: boolean };
 };
 
-export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
+export default function InvoiceShow({ invoice, paymentMethods, moneyAccounts = [], can }: Props) {
     const baseCurrency = usePage<{ organization?: { currency?: string } }>().props.organization?.currency ?? 'LKR';
     const currency = invoice.currency || baseCurrency;
     const money = (amount: number | string | null | undefined) => formatMoney(amount, currency);
@@ -74,6 +75,7 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
         paid_on: new Date().toISOString().slice(0, 10),
         reference: '',
         notes: '',
+        money_account_id: moneyAccounts[0]?.id ?? '',
     });
 
     function submitPayment(e: FormEvent) {
@@ -112,7 +114,7 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                     {invoice.status === 'draft' && can.update && (
                         <button type="button" onClick={() => router.post(`/invoices/${invoice.id}/send`)} className="rounded-lg bg-blue-600 px-3 py-2 text-sm text-white">Mark sent</button>
                     )}
-                    {canPay && (
+                    {canPay && moneyAccounts.length === 0 && (
                         <button type="button" onClick={() => router.post(`/invoices/${invoice.id}/pay`)} className="rounded-lg bg-green-600 px-3 py-2 text-sm text-white">Mark paid in full</button>
                     )}
                     {invoice.status !== 'void' && invoice.status !== 'paid' && can.update && (
@@ -260,6 +262,21 @@ export default function InvoiceShow({ invoice, paymentMethods, can }: Props) {
                                     </select>
                                 </div>
                             </div>
+                            {moneyAccounts.length > 0 && (
+                                <div>
+                                    <label className="block text-xs font-medium text-slate-500">Received in</label>
+                                    <select
+                                        value={data.money_account_id}
+                                        onChange={(e) => setData('money_account_id', e.target.value)}
+                                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                                        required
+                                    >
+                                        {moneyAccounts.map((account) => (
+                                            <option key={account.id} value={account.id}>{account.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs font-medium text-slate-500">Paid on</label>

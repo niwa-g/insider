@@ -17,6 +17,7 @@ class VendorBillPayment extends Model
     protected $fillable = [
         'organization_id',
         'vendor_bill_id',
+        'money_account_id',
         'amount',
         'method',
         'paid_on',
@@ -37,6 +38,11 @@ class VendorBillPayment extends Model
     public function bill(): BelongsTo
     {
         return $this->belongsTo(VendorBill::class, 'vendor_bill_id');
+    }
+
+    public function moneyAccount(): BelongsTo
+    {
+        return $this->belongsTo(MoneyAccount::class);
     }
 
     public function recordedBy(): BelongsTo

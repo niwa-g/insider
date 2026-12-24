@@ -138,11 +138,12 @@ class InvoiceController extends Controller
             'lines.clientService.histories',
             'discountReason:id,name,code',
             'payments.recordedBy:id,name',
+            'payments.moneyAccount:id,name',
             'entries' => fn ($q) => $q->latest('occurred_on'),
         ]);
 
         $amountPaid = $invoice->amountPaid();
-        $balanceDue = max(0, round((float) $invoice->total - $amountPaid, 2));
+        $balanceDue = $invoice->balanceDue();
 
         return Inertia::render('Finance/Invoices/Show', [
             'invoice' => [
@@ -170,8 +171,10 @@ class InvoiceController extends Controller
                     ...$p->toArray(),
                     'method' => $p->getRawOriginal('method'),
                     'recorded_by' => $p->recordedBy?->only(['id', 'name']),
+                    'account_name' => $p->moneyAccount?->name,
                 ])->all(),
                 'amount_paid' => $amountPaid,
+                'amount_credited' => $invoice->amountCredited(),
                 'balance_due' => $balanceDue,
                 'revenue_entries' => $invoice->entries
                     ->where('entry_type', \App\Domains\Finance\Enums\FinancialEntryType::Revenue)
@@ -185,6 +188,7 @@ class InvoiceController extends Controller
                     ])->all(),
             ],
             'paymentMethods' => PaymentMethod::options(),
+            'moneyAccounts' => \App\Domains\Finance\Models\MoneyAccount::optionsFor(),
             'statuses' => InvoiceStatus::options(),
             'can' => [
                 'update' => request()->user()?->can('update', $invoice) ?? false,
@@ -286,6 +290,7 @@ class InvoiceController extends Controller
                 'method' => PaymentMethod::Other->value,
                 'paid_on' => now()->toDateString(),
                 'notes' => 'Marked paid in full',
+                'money_account_id' => \App\Domains\Finance\Models\MoneyAccount::defaultBankId($invoice->organization_id),
             ]);
         } catch (\InvalidArgumentException $e) {
             return back()->withErrors(['payment' => $e->getMessage()]);

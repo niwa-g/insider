@@ -26,11 +26,14 @@ use App\Http\Controllers\Settings\UserController as SettingsUserController;
 use App\Http\Controllers\Delivery\ProjectController;
 use App\Http\Controllers\Delivery\ProjectTemplateController;
 use App\Http\Controllers\Delivery\TaskController;
+use App\Http\Controllers\Finance\CreditNoteController;
 use App\Http\Controllers\Finance\DiscountReasonController;
 use App\Http\Controllers\Finance\ExpenseClaimController;
 use App\Http\Controllers\Finance\FinanceReportController;
 use App\Http\Controllers\Finance\FinancialEntryController;
 use App\Http\Controllers\Finance\InvoiceController;
+use App\Http\Controllers\Finance\MoneyAccountController;
+use App\Http\Controllers\Finance\ReimbursementController;
 use App\Http\Controllers\Finance\RenewalController;
 use App\Http\Controllers\Finance\VendorBillController;
 use App\Http\Controllers\Finance\VendorController;
@@ -158,6 +161,20 @@ Route::middleware(['auth', SetCurrentOrganization::class])->group(function () {
         ->name('expense-claims.pay');
 
     Route::get('/finance/reports', [FinanceReportController::class, 'index'])->name('finance.reports.index');
+
+    Route::resource('money-accounts', MoneyAccountController::class)
+        ->parameters(['money-accounts' => 'money_account'])
+        ->except(['destroy']);
+    Route::post('/money-accounts/{money_account}/adjust', [MoneyAccountController::class, 'adjust'])
+        ->name('money-accounts.adjust');
+
+    Route::resource('credit-notes', CreditNoteController::class)
+        ->parameters(['credit-notes' => 'credit_note'])
+        ->only(['index', 'create', 'store', 'show']);
+
+    Route::get('/reimbursements', [ReimbursementController::class, 'index'])->name('reimbursements.index');
+    Route::post('/reimbursements/{reimbursement_payable}/settle', [ReimbursementController::class, 'settle'])
+        ->name('reimbursements.settle');
 
     Route::resource('projects', ProjectController::class);
     Route::post('/projects/{project}/services', [ProjectController::class, 'syncServices'])

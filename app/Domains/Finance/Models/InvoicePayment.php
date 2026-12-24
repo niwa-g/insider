@@ -17,6 +17,7 @@ class InvoicePayment extends Model
     protected $fillable = [
         'organization_id',
         'invoice_id',
+        'money_account_id',
         'amount',
         'method',
         'paid_on',
@@ -37,6 +38,11 @@ class InvoicePayment extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);
+    }
+
+    public function moneyAccount(): BelongsTo
+    {
+        return $this->belongsTo(MoneyAccount::class);
     }
 
     public function recordedBy(): BelongsTo

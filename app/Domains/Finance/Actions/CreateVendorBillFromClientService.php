@@ -4,15 +4,11 @@ namespace App\Domains\Finance\Actions;
 
 use App\Domains\Catalog\Models\ClientService;
 use App\Domains\Finance\Enums\FinancialEntryCategory;
-use App\Domains\Finance\Enums\FinancialEntryStatus;
-use App\Domains\Finance\Enums\FinancialEntryType;
 use App\Domains\Finance\Enums\VendorBillStatus;
-use App\Domains\Finance\Models\FinancialEntry;
 use App\Domains\Finance\Models\Renewal;
 use App\Domains\Finance\Models\VendorBill;
 use App\Domains\Platform\Services\AuditLogger;
 use App\Support\ActivityHelper;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class CreateVendorBillFromClientService
@@ -46,29 +42,22 @@ class CreateVendorBillFromClientService
                 'notes' => $vendor ? "Payable to {$vendor->name}" : null,
             ]);
 
-            $entry = FinancialEntry::query()->create([
+            $bill->lines()->create([
                 'organization_id' => $service->organization_id,
                 'client_id' => $service->client_id,
                 'client_service_id' => $service->id,
-                'entry_type' => FinancialEntryType::Cost,
-                'category' => FinancialEntryCategory::Hosting,
-                'vendor' => $vendor?->name,
-                'vendor_id' => $service->vendor_id,
-                'vendor_bill_id' => $bill->id,
-                'description' => "Cost: {$service->name}".($vendor ? " ({$vendor->name})" : ''),
+                'description' => "Vendor cost for {$service->name}",
                 'amount' => $cost,
-                'currency' => $currency,
-                'occurred_on' => now()->toDateString(),
-                'status' => FinancialEntryStatus::Posted,
-                'created_by' => Auth::id(),
-                'notes' => 'Auto-posted when service was renewed.',
+                'category' => FinancialEntryCategory::Hosting->value,
+                'allocation' => 'service',
+                'sort_order' => 0,
             ]);
 
+            app(PostVendorBillCosts::class)->handle($bill->fresh(['lines', 'vendor']));
+
             $this->auditLogger->log('vendor_bill.created', $bill, null, $bill->toArray());
-            $this->auditLogger->log('financial_entry.created', $entry, null, $entry->toArray());
             ActivityHelper::log('Vendor bill created from service renewal', $bill, [
                 'client_service_id' => $service->id,
-                'financial_entry_id' => $entry->id,
             ]);
 
             return $bill;

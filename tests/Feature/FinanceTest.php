@@ -352,7 +352,7 @@ it('includes bank payment details on the invoice pdf', function () {
         'country' => 'LK',
         'bank_name' => 'Commercial Bank',
         'bank_account_name' => 'Arkceylon Innovations PVT LTD',
-        'bank_account_number' => '1000785133',
+        'bank_account_number' => '1000gfdgfd785133',
         'bank_branch' => 'Borella',
     ]);
     $logoSource = public_path('brand/arkceylon-logo.png');
@@ -412,7 +412,7 @@ it('includes bank payment details on the invoice pdf', function () {
         ->toContain('Dental Care by Dr. Pradeep')
         ->toContain('Commercial Bank')
         ->toContain('Arkceylon Innovations PVT LTD')
-        ->toContain('1000785133')
+        ->toContain('54354543543')
         ->toContain('Borella')
         ->toContain('Please use '.$invoice->number.' as the payment reference.')
         ->toContain('Not included')

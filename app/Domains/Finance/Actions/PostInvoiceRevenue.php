@@ -41,7 +41,7 @@ class PostInvoiceRevenue
                 'entry_type' => FinancialEntryType::Revenue,
                 'category' => FinancialEntryCategory::Subscription,
                 'description' => "Invoice {$invoice->number}",
-                'amount' => $invoice->total,
+                'amount' => max(0, round((float) $invoice->total - $invoice->amountCredited(), 2)),
                 'currency' => $invoice->currency ?? 'USD',
                 'occurred_on' => ($invoice->paid_at ?? now())->toDateString(),
                 'status' => FinancialEntryStatus::Posted,

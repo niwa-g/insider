@@ -34,6 +34,7 @@ class ExpenseClaim extends Model
         'client_id',
         'client_service_id',
         'financial_entry_id',
+        'paid_from_account_id',
         'title',
         'category',
         'description',
@@ -92,5 +93,10 @@ class ExpenseClaim extends Model
     public function financialEntry(): BelongsTo
     {
         return $this->belongsTo(FinancialEntry::class);
+    }
+
+    public function paidFromAccount(): BelongsTo
+    {
+        return $this->belongsTo(MoneyAccount::class, 'paid_from_account_id');
     }
 }

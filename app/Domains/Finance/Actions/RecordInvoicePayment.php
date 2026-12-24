@@ -3,9 +3,11 @@
 namespace App\Domains\Finance\Actions;
 
 use App\Domains\Finance\Enums\InvoiceStatus;
+use App\Domains\Finance\Enums\LedgerDirection;
 use App\Domains\Finance\Enums\PaymentMethod;
 use App\Domains\Finance\Models\Invoice;
 use App\Domains\Finance\Models\InvoicePayment;
+use App\Domains\Finance\Models\MoneyAccount;
 use App\Domains\Platform\Services\AuditLogger;
 use App\Support\ActivityHelper;
 use Illuminate\Support\Facades\Auth;
@@ -18,9 +20,10 @@ class RecordInvoicePayment
         private AuditLogger $auditLogger,
         private PostInvoiceRevenue $postInvoiceRevenue,
         private ApplyPaidInvoiceToClientServices $applyPaidInvoiceToClientServices,
+        private PostLedgerEntry $postLedgerEntry,
     ) {}
 
-    /** @param  array{amount: float|string, method?: string, paid_on?: string, reference?: ?string, notes?: ?string}  $data */
+    /** @param  array{amount: float|string, method?: string, paid_on?: string, reference?: ?string, notes?: ?string, money_account_id?: ?string}  $data */
     public function handle(Invoice $invoice, array $data): InvoicePayment
     {
         if (in_array($invoice->status, [InvoiceStatus::Draft, InvoiceStatus::Void, InvoiceStatus::Paid], true)) {
@@ -32,17 +35,19 @@ class RecordInvoicePayment
             throw new InvalidArgumentException('Payment amount must be greater than zero.');
         }
 
-        $paidSoFar = (float) $invoice->payments()->sum('amount');
-        $balance = round((float) $invoice->total - $paidSoFar, 2);
+        $balance = $invoice->balanceDue();
 
         if ($amount > $balance + 0.001) {
             throw new InvalidArgumentException("Payment exceeds balance due ({$balance}).");
         }
 
-        return DB::transaction(function () use ($invoice, $data, $amount, $paidSoFar) {
+        $account = $this->resolveAccount($invoice->organization_id, $data['money_account_id'] ?? null);
+
+        return DB::transaction(function () use ($invoice, $data, $amount, $account) {
             $payment = InvoicePayment::query()->create([
                 'organization_id' => $invoice->organization_id,
                 'invoice_id' => $invoice->id,
+                'money_account_id' => $account?->id,
                 'amount' => $amount,
                 'method' => $data['method'] ?? PaymentMethod::Other->value,
                 'paid_on' => $data['paid_on'] ?? now()->toDateString(),
@@ -51,10 +56,21 @@ class RecordInvoicePayment
                 'recorded_by' => Auth::id(),
             ]);
 
-            $newPaid = round($paidSoFar + $amount, 2);
-            $old = $invoice->toArray();
+            if ($account) {
+                $this->postLedgerEntry->handle($account, LedgerDirection::In, [
+                    'occurred_on' => $payment->paid_on->toDateString(),
+                    'amount' => $amount,
+                    'description' => "Invoice {$invoice->number}",
+                    'source_type' => 'invoice_payment',
+                    'source_id' => $payment->id,
+                    'notes' => $data['reference'] ?? null,
+                ]);
+            }
 
-            if ($newPaid + 0.001 >= (float) $invoice->total) {
+            $old = $invoice->toArray();
+            $invoice->refresh();
+
+            if ($invoice->balanceDue() <= 0) {
                 $invoice->update([
                     'status' => InvoiceStatus::Paid,
                     'paid_at' => now(),
@@ -72,5 +88,18 @@ class RecordInvoicePayment
 
             return $payment;
         });
+    }
+
+    private function resolveAccount(string $organizationId, ?string $accountId): ?MoneyAccount
+    {
+        if ($accountId) {
+            return MoneyAccount::query()->findOrFail($accountId);
+        }
+
+        if (MoneyAccount::hasActive($organizationId)) {
+            throw new InvalidArgumentException('Choose the account that received this payment.');
+        }
+
+        return null;
     }
 }
