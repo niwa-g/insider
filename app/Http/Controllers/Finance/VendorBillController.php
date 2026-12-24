@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Finance;
 
 use App\Domains\Catalog\Models\ClientService;
 use App\Domains\Crm\Models\Client;
+use App\Domains\Finance\Actions\AttachVendorBillPaymentAccount;
 use App\Domains\Finance\Actions\RecordVendorBillPayment;
 use App\Domains\Finance\Actions\UpsertVendorBill;
 use App\Domains\Finance\Enums\BillLineAllocation;
@@ -13,6 +14,7 @@ use App\Domains\Finance\Enums\VendorBillStatus;
 use App\Domains\Finance\Models\MoneyAccount;
 use App\Domains\Finance\Models\Vendor;
 use App\Domains\Finance\Models\VendorBill;
+use App\Domains\Finance\Models\VendorBillPayment;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Finance\RecordVendorBillPaymentRequest;
 use App\Http\Requests\Finance\UpsertVendorBillRequest;
@@ -141,7 +143,7 @@ class VendorBillController extends Controller
         return back()->with('success', 'Vendor payment recorded.');
     }
 
-    public function payInFull(VendorBill $vendorBill, RecordVendorBillPayment $action): RedirectResponse
+    public function payInFull(Request $request, VendorBill $vendorBill, RecordVendorBillPayment $action): RedirectResponse
     {
         $this->authorize('update', $vendorBill);
         $balance = $vendorBill->balanceDue();
@@ -149,18 +151,43 @@ class VendorBillController extends Controller
             return back()->withErrors(['payment' => 'Bill has no remaining balance.']);
         }
 
+        $data = $request->validate([
+            'paid_on' => ['nullable', 'date'],
+            'money_account_id' => ['nullable', 'ulid', 'exists:money_accounts,id'],
+        ]);
+
         try {
             $action->handle($vendorBill, [
                 'amount' => $balance,
                 'method' => PaymentMethod::Other->value,
-                'paid_on' => now()->toDateString(),
+                'paid_on' => $data['paid_on'] ?? now()->toDateString(),
                 'notes' => 'Marked paid in full',
-                'money_account_id' => MoneyAccount::defaultBankId($vendorBill->organization_id),
+                'money_account_id' => $data['money_account_id'] ?? MoneyAccount::defaultPayAccountId($vendorBill->organization_id),
             ]);
         } catch (\InvalidArgumentException $e) {
             return back()->withErrors(['payment' => $e->getMessage()]);
         }
 
         return back()->with('success', 'Vendor bill paid in full.');
+    }
+
+    public function attachPaymentAccount(
+        Request $request,
+        VendorBill $vendorBill,
+        VendorBillPayment $payment,
+        AttachVendorBillPaymentAccount $action,
+    ): RedirectResponse {
+        $this->authorize('update', $vendorBill);
+        $data = $request->validate([
+            'money_account_id' => ['required', 'ulid', 'exists:money_accounts,id'],
+        ]);
+
+        try {
+            $action->handle($vendorBill, $payment, $data['money_account_id']);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['payment' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Payment account attached.');
     }
 }

@@ -46,7 +46,7 @@ class PayExpenseClaim
                 'category' => $category->costCategory(),
                 'description' => "Reimbursement: {$claim->title}",
                 'amount' => $claim->amount,
-                'currency' => $claim->currency ?? 'USD',
+                'currency' => $claim->currency ?: ($claim->organization?->currency ?: 'LKR'),
                 'occurred_on' => $data['paid_on'],
                 'status' => FinancialEntryStatus::Posted,
                 'created_by' => Auth::id(),

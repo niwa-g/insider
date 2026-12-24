@@ -78,16 +78,17 @@ class ApplyPaidInvoiceToClientServices
             $organization,
         );
 
-        if ($billedPrice !== null && round($billedPrice, 2) !== round((float) $service->selling_price, 2)) {
+        $notes = 'Paid invoice '.$invoice->number;
+        $recurring = $service->billing_type === BillingType::Recurring && $service->renewal_date;
+        $alreadyRenewed = $recurring && $this->cycleAlreadyRenewed($service);
+        $historical = $this->isHistoricalInvoice($service, $paidOn);
+
+        if (! $historical && ! $alreadyRenewed && $billedPrice !== null && round($billedPrice, 2) !== round((float) $service->selling_price, 2)) {
             $this->updateServiceFee($service, $billedPrice, $organization);
             $service = $service->fresh() ?? $service;
         }
 
-        $notes = 'Paid invoice '.$invoice->number;
-        $recurring = $service->billing_type === BillingType::Recurring && $service->renewal_date;
-        $alreadyRenewed = $recurring && $this->cycleAlreadyRenewed($service);
-
-        if ($recurring && ! $alreadyRenewed) {
+        if ($recurring && ! $alreadyRenewed && ! $historical) {
             $previousRenewal = $service->renewal_date?->toDateString();
             $nextDate = $this->nextRenewalDate($service);
             $service->update([
@@ -168,6 +169,17 @@ class ApplyPaidInvoiceToClientServices
         } catch (InvalidArgumentException) {
             return null;
         }
+    }
+
+    private function isHistoricalInvoice(ClientService $service, string $paidOn): bool
+    {
+        return ClientServiceHistory::query()
+            ->where('client_service_id', $service->id)
+            ->where(function ($query) use ($paidOn) {
+                $query->whereDate('occurred_on', '>', $paidOn)
+                    ->orWhereDate('period_start', '>', $paidOn);
+            })
+            ->exists();
     }
 
     private function cycleAlreadyRenewed(ClientService $service): bool

@@ -107,7 +107,7 @@ class IssueCreditNote
                 if ($invoice->balanceDue() <= 0 && $invoice->status !== InvoiceStatus::Paid) {
                     $invoice->update([
                         'status' => InvoiceStatus::Paid,
-                        'paid_at' => now(),
+                        'paid_at' => $note->issue_date?->toDateString() ?? now()->toDateString(),
                     ]);
                     $paid = $invoice->fresh();
                     $this->postInvoiceRevenue->handle($paid);
@@ -134,7 +134,7 @@ class IssueCreditNote
                 if ($bill->balanceDue() <= 0 && $bill->status !== VendorBillStatus::Paid) {
                     $bill->update([
                         'status' => VendorBillStatus::Paid,
-                        'paid_at' => now(),
+                        'paid_at' => $note->issue_date?->toDateString() ?? now()->toDateString(),
                     ]);
                 }
 

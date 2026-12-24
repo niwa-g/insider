@@ -77,13 +77,14 @@ export default function MoneyAccountForm({ account, types, users, defaults }: Pr
                 <div className="grid grid-cols-2 gap-4">
                     <label className="block text-sm font-medium">
                         Opening balance
-                        <input type="number" step="0.01" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" value={data.opening_balance} onChange={(e) => setData('opening_balance', e.target.value)} required />
+                        <input type="number" step="0.01" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" value={data.opening_balance} onChange={(e) => setData('opening_balance', e.target.value)} required={!isEdit} disabled={isEdit} />
                     </label>
                     <label className="block text-sm font-medium">
                         Opening date
-                        <input type="date" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" value={data.opening_on} onChange={(e) => setData('opening_on', e.target.value)} required />
+                        <input type="date" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" value={String(data.opening_on).slice(0, 10)} onChange={(e) => setData('opening_on', e.target.value)} required={!isEdit} disabled={isEdit} />
                     </label>
                 </div>
+                {isEdit && <p className="text-xs text-slate-500">Opening balance and date stay fixed after the account is created.</p>}
                 <label className="block text-sm font-medium">
                     Bank
                     <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" value={data.bank_name} onChange={(e) => setData('bank_name', e.target.value)} />

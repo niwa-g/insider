@@ -23,6 +23,8 @@ class UpsertMoneyAccount
                 return $account;
             }
 
+            unset($data['opening_balance'], $data['opening_on']);
+
             $old = $account->toArray();
             $account->update($data);
             $fresh = $account->fresh();

@@ -87,12 +87,20 @@ class MoneyAccount extends Model
 
     public static function defaultBankId(?string $organizationId = null): ?string
     {
-        return self::query()
+        return self::defaultPayAccountId($organizationId);
+    }
+
+    public static function defaultPayAccountId(?string $organizationId = null): ?string
+    {
+        $accounts = self::query()
             ->when($organizationId, fn ($q) => $q->where('organization_id', $organizationId))
             ->where('is_active', true)
-            ->where('type', MoneyAccountType::Bank)
             ->orderBy('name')
-            ->value('id');
+            ->get(['id', 'type']);
+
+        return $accounts->first(fn (self $account) => $account->type === MoneyAccountType::Bank)?->id
+            ?? $accounts->first(fn (self $account) => $account->type === MoneyAccountType::Cash)?->id
+            ?? $accounts->first()?->id;
     }
 
     public static function hasActive(?string $organizationId = null): bool

@@ -22,6 +22,8 @@ type Payment = {
     paid_on: string;
     reference: string | null;
     notes: string | null;
+    money_account_id?: string | null;
+    account_name?: string | null;
     recorded_by?: { id: number; name: string } | null;
 };
 
@@ -315,14 +317,34 @@ export default function InvoiceShow({ invoice, paymentMethods, moneyAccounts = [
                         ) : (
                             <ul className="space-y-2 text-sm">
                                 {invoice.payments.map((payment) => (
-                                    <li key={payment.id} className="flex items-start justify-between gap-3 border-b border-slate-100 pb-2 dark:border-slate-800">
-                                        <div className="min-w-0">
-                                            <p className="font-medium tabular-nums">{money(payment.amount)}</p>
-                                            <p className="text-xs capitalize text-slate-500">
-                                                {payment.method.replace('_', ' ')} · {formatDate(payment.paid_on)}
-                                                {payment.reference ? ` · ${payment.reference}` : ''}
-                                            </p>
+                                    <li key={payment.id} className="space-y-2 border-b border-slate-100 pb-2 dark:border-slate-800">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="font-medium tabular-nums">{money(payment.amount)}</p>
+                                                <p className="text-xs capitalize text-slate-500">
+                                                    {payment.method.replace('_', ' ')} · {formatDate(payment.paid_on)}
+                                                    {payment.account_name ? ` · ${payment.account_name}` : ''}
+                                                    {payment.reference ? ` · ${payment.reference}` : ''}
+                                                </p>
+                                            </div>
                                         </div>
+                                        {can.update && !payment.money_account_id && moneyAccounts.length > 0 && (
+                                            <form
+                                                className="flex flex-wrap gap-2"
+                                                onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    const accountId = (e.currentTarget.elements.namedItem('money_account_id') as HTMLSelectElement).value;
+                                                    router.post(`/invoices/${invoice.id}/payments/${payment.id}/account`, { money_account_id: accountId });
+                                                }}
+                                            >
+                                                <select name="money_account_id" className="rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-950" defaultValue={moneyAccounts[0]?.id} required>
+                                                    {moneyAccounts.map((account) => (
+                                                        <option key={account.id} value={account.id}>{account.name}</option>
+                                                    ))}
+                                                </select>
+                                                <button type="submit" className="rounded-lg border border-slate-300 px-2 py-1 text-xs">Attach account</button>
+                                            </form>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

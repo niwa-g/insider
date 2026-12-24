@@ -34,6 +34,7 @@ type Props = {
             method: string;
             paid_on: string;
             reference: string | null;
+            money_account_id?: string | null;
             account_name?: string | null;
         }>;
         cost_entries: Array<{
@@ -183,9 +184,28 @@ export default function VendorBillShow({ bill, paymentMethods, moneyAccounts = [
                     ) : (
                         <ul className="space-y-2 text-sm">
                             {bill.payments.map((p) => (
-                                <li key={p.id} className="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
-                                    <span className="capitalize text-slate-500">{p.method.replace('_', ' ')} · {formatDate(p.paid_on)}{p.account_name ? ` · ${p.account_name}` : ''}</span>
-                                    <span className="tabular-nums font-medium">{money(p.amount)}</span>
+                                <li key={p.id} className="space-y-2 border-b border-slate-100 pb-2 dark:border-slate-800">
+                                    <div className="flex justify-between">
+                                        <span className="capitalize text-slate-500">{p.method.replace('_', ' ')} · {formatDate(p.paid_on)}{p.account_name ? ` · ${p.account_name}` : ''}</span>
+                                        <span className="tabular-nums font-medium">{money(p.amount)}</span>
+                                    </div>
+                                    {can.update && !p.money_account_id && moneyAccounts.length > 0 && (
+                                        <form
+                                            className="flex flex-wrap gap-2"
+                                            onSubmit={(e) => {
+                                                e.preventDefault();
+                                                const accountId = (e.currentTarget.elements.namedItem('money_account_id') as HTMLSelectElement).value;
+                                                router.post(`/vendor-bills/${bill.id}/payments/${p.id}/account`, { money_account_id: accountId });
+                                            }}
+                                        >
+                                            <select name="money_account_id" className="rounded-lg border border-slate-300 px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-950" defaultValue={moneyAccounts[0]?.id} required>
+                                                {moneyAccounts.map((account) => (
+                                                    <option key={account.id} value={account.id}>{account.name}</option>
+                                                ))}
+                                            </select>
+                                            <button type="submit" className="rounded-lg border border-slate-300 px-2 py-1 text-xs">Attach account</button>
+                                        </form>
+                                    )}
                                 </li>
                             ))}
                         </ul>

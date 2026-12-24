@@ -29,8 +29,8 @@ class UpsertMoneyAccountRequest extends FormRequest
             'account_name' => ['nullable', 'string', 'max:255'],
             'account_number' => ['nullable', 'string', 'max:80'],
             'branch' => ['nullable', 'string', 'max:120'],
-            'opening_balance' => ['required', 'numeric'],
-            'opening_on' => ['required', 'date'],
+            'opening_balance' => [$this->route('money_account') ? 'sometimes' : 'required', 'numeric'],
+            'opening_on' => [$this->route('money_account') ? 'sometimes' : 'required', 'date'],
             'is_active' => ['sometimes', 'boolean'],
             'notes' => ['nullable', 'string'],
         ];

@@ -412,7 +412,7 @@ it('includes bank payment details on the invoice pdf', function () {
         ->toContain('Dental Care by Dr. Pradeep')
         ->toContain('Commercial Bank')
         ->toContain('Arkceylon Innovations PVT LTD')
-        ->toContain('54354543543')
+        ->toContain('1000gfdgfd785133')
         ->toContain('Borella')
         ->toContain('Please use '.$invoice->number.' as the payment reference.')
         ->toContain('Not included')

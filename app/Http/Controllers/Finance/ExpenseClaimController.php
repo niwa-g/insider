@@ -79,6 +79,7 @@ class ExpenseClaimController extends Controller
         $data = $request->safe()->except('receipt');
         $data['organization_id'] = $request->user()->organization_id;
         $data['claimant_id'] = $request->user()->id;
+        $data['currency'] = $request->user()->organization?->currency ?: 'LKR';
 
         $claim = $action->handle($data, $request->file('receipt'));
 

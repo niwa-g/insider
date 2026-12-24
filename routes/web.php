@@ -133,6 +133,7 @@ Route::middleware(['auth', SetCurrentOrganization::class])->group(function () {
     Route::post('/invoices/{invoice}/send', [InvoiceController::class, 'send'])->name('invoices.send');
     Route::post('/invoices/{invoice}/pay', [InvoiceController::class, 'pay'])->name('invoices.pay');
     Route::post('/invoices/{invoice}/payments', [InvoiceController::class, 'recordPayment'])->name('invoices.payments.store');
+    Route::post('/invoices/{invoice}/payments/{payment}/account', [InvoiceController::class, 'attachPaymentAccount'])->name('invoices.payments.account');
     Route::post('/invoices/{invoice}/void', [InvoiceController::class, 'void'])->name('invoices.void');
 
     Route::resource('discount-reasons', DiscountReasonController::class)
@@ -145,6 +146,8 @@ Route::middleware(['auth', SetCurrentOrganization::class])->group(function () {
         ->only(['index', 'create', 'store', 'show']);
     Route::post('/vendor-bills/{vendor_bill}/payments', [VendorBillController::class, 'pay'])
         ->name('vendor-bills.payments.store');
+    Route::post('/vendor-bills/{vendor_bill}/payments/{payment}/account', [VendorBillController::class, 'attachPaymentAccount'])
+        ->name('vendor-bills.payments.account');
     Route::post('/vendor-bills/{vendor_bill}/pay', [VendorBillController::class, 'payInFull'])
         ->name('vendor-bills.pay');
 

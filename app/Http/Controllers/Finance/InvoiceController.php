@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Finance;
 
 use App\Domains\Catalog\Models\ClientService;
 use App\Domains\Crm\Models\Client;
+use App\Domains\Finance\Actions\AttachInvoicePaymentAccount;
 use App\Domains\Finance\Actions\CreateInvoiceFromClientServices;
 use App\Domains\Finance\Actions\DeleteInvoice;
 use App\Domains\Finance\Actions\GenerateInvoicePdf;
@@ -16,6 +17,8 @@ use App\Domains\Finance\Enums\InvoiceStatus;
 use App\Domains\Finance\Enums\PaymentMethod;
 use App\Domains\Finance\Models\DiscountReason;
 use App\Domains\Finance\Models\Invoice;
+use App\Domains\Finance\Models\InvoicePayment;
+use App\Domains\Finance\Models\MoneyAccount;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Finance\CreateInvoiceFromServicesRequest;
 use App\Http\Requests\Finance\RecordInvoicePaymentRequest;
@@ -275,7 +278,7 @@ class InvoiceController extends Controller
         return back()->with('success', 'Invoice marked as sent.');
     }
 
-    public function pay(Invoice $invoice, RecordInvoicePayment $action): RedirectResponse
+    public function pay(Request $request, Invoice $invoice, RecordInvoicePayment $action): RedirectResponse
     {
         $this->authorize('update', $invoice);
 
@@ -284,13 +287,18 @@ class InvoiceController extends Controller
             return back()->withErrors(['payment' => 'Invoice has no remaining balance.']);
         }
 
+        $data = $request->validate([
+            'paid_on' => ['nullable', 'date'],
+            'money_account_id' => ['nullable', 'ulid', 'exists:money_accounts,id'],
+        ]);
+
         try {
             $action->handle($invoice, [
                 'amount' => $balance,
                 'method' => PaymentMethod::Other->value,
-                'paid_on' => now()->toDateString(),
+                'paid_on' => $data['paid_on'] ?? now()->toDateString(),
                 'notes' => 'Marked paid in full',
-                'money_account_id' => \App\Domains\Finance\Models\MoneyAccount::defaultBankId($invoice->organization_id),
+                'money_account_id' => $data['money_account_id'] ?? MoneyAccount::defaultPayAccountId($invoice->organization_id),
             ]);
         } catch (\InvalidArgumentException $e) {
             return back()->withErrors(['payment' => $e->getMessage()]);
@@ -316,6 +324,26 @@ class InvoiceController extends Controller
             : 'Payment recorded.';
 
         return back()->with('success', $message);
+    }
+
+    public function attachPaymentAccount(
+        Request $request,
+        Invoice $invoice,
+        InvoicePayment $payment,
+        AttachInvoicePaymentAccount $action,
+    ): RedirectResponse {
+        $this->authorize('update', $invoice);
+        $data = $request->validate([
+            'money_account_id' => ['required', 'ulid', 'exists:money_accounts,id'],
+        ]);
+
+        try {
+            $action->handle($invoice, $payment, $data['money_account_id']);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['payment' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Payment account attached.');
     }
 
     public function void(Invoice $invoice, UpdateInvoiceStatus $action): RedirectResponse

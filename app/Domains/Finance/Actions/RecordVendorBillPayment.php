@@ -67,7 +67,9 @@ class RecordVendorBillPayment
                     'notes' => $data['reference'] ?? null,
                 ]);
 
-                if ($account->type === MoneyAccountType::Personal) {
+                $historical = $payment->paid_on->toDateString() < $account->opening_on->toDateString();
+
+                if ($account->type === MoneyAccountType::Personal && ! $historical) {
                     ReimbursementPayable::query()->create([
                         'organization_id' => $bill->organization_id,
                         'user_id' => $account->owner_user_id ?: Auth::id(),
@@ -89,7 +91,7 @@ class RecordVendorBillPayment
             if ($bill->balanceDue() <= 0) {
                 $bill->update([
                     'status' => VendorBillStatus::Paid,
-                    'paid_at' => now(),
+                    'paid_at' => $payment->paid_on->toDateString(),
                 ]);
             } else {
                 $bill->update(['status' => VendorBillStatus::Partial]);

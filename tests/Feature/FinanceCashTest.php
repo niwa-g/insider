@@ -267,3 +267,285 @@ it('issues a client credit note against a paid invoice and refunds the bank', fu
 
     expect($revenue)->toBe(1500.0);
 });
+
+it('uses the payment date for paid_at and posted revenue', function () {
+    $user = seedCashUser(['invoices.view', 'invoices.create', 'invoices.update']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'currency' => 'LKR',
+            'issue_date' => '2025-03-01',
+            'lines' => [
+                ['description' => 'Hosting', 'quantity' => 1, 'unit_price' => 4650],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = Invoice::query()->latest()->firstOrFail();
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/send")->assertRedirect();
+    $this->actingAs($user)
+        ->post("/invoices/{$invoice->id}/payments", [
+            'amount' => 4650,
+            'method' => 'bank_transfer',
+            'paid_on' => '2025-03-10',
+        ])
+        ->assertRedirect();
+
+    $invoice->refresh();
+    $entry = FinancialEntry::query()->where('invoice_id', $invoice->id)->where('entry_type', 'revenue')->firstOrFail();
+
+    expect($invoice->paid_at?->toDateString())->toBe('2025-03-10')
+        ->and($entry->occurred_on->toDateString())->toBe('2025-03-10');
+});
+
+it('attaches a historical payment to an account without changing the opening balance', function () {
+    $user = seedCashUser(['financial_entries.view', 'financial_entries.create', 'invoices.view', 'invoices.create', 'invoices.update']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'currency' => 'LKR',
+            'issue_date' => '2025-03-01',
+            'lines' => [
+                ['description' => 'Hosting', 'quantity' => 1, 'unit_price' => 4650],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = Invoice::query()->latest()->firstOrFail();
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/send")->assertRedirect();
+    $this->actingAs($user)
+        ->post("/invoices/{$invoice->id}/payments", [
+            'amount' => 4650,
+            'method' => 'other',
+            'paid_on' => '2025-03-10',
+        ])
+        ->assertRedirect();
+
+    $account = MoneyAccount::query()->create([
+        'organization_id' => $user->organization_id,
+        'name' => 'Company bank',
+        'type' => MoneyAccountType::Bank,
+        'currency' => 'LKR',
+        'opening_balance' => 100000,
+        'opening_on' => now()->toDateString(),
+        'is_active' => true,
+    ]);
+    $payment = $invoice->payments()->firstOrFail();
+
+    $this->actingAs($user)
+        ->post("/invoices/{$invoice->id}/payments/{$payment->id}/account", [
+            'money_account_id' => $account->id,
+        ])
+        ->assertRedirect();
+
+    expect($payment->fresh()->money_account_id)->toBe($account->id)
+        ->and($account->fresh()->currentBalance())->toBe(100000.0)
+        ->and((float) $invoice->fresh()->total)->toBe(4650.0)
+        ->and($invoice->fresh()->status->value)->toBe('paid');
+});
+
+it('does not open a reimbursement for a personal payment dated before opening', function () {
+    $user = seedCashUser(['financial_entries.view', 'financial_entries.create', 'financial_entries.update']);
+    $vendor = Vendor::query()->create([
+        'organization_id' => $user->organization_id,
+        'name' => 'AWS',
+        'status' => 'active',
+    ]);
+    $personal = MoneyAccount::query()->create([
+        'organization_id' => $user->organization_id,
+        'owner_user_id' => $user->id,
+        'name' => 'Director personal',
+        'type' => MoneyAccountType::Personal,
+        'currency' => 'LKR',
+        'opening_balance' => 20000,
+        'opening_on' => now()->toDateString(),
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user)
+        ->post('/vendor-bills', [
+            'vendor_id' => $vendor->id,
+            'description' => 'AWS last year',
+            'issue_date' => '2025-03-01',
+            'lines' => [
+                ['description' => 'AWS usage', 'amount' => 3000, 'allocation' => 'unallocated'],
+            ],
+        ])
+        ->assertRedirect();
+
+    $bill = VendorBill::query()->firstOrFail();
+    $this->actingAs($user)
+        ->post("/vendor-bills/{$bill->id}/payments", [
+            'amount' => 3000,
+            'method' => 'card',
+            'paid_on' => '2025-03-10',
+            'money_account_id' => $personal->id,
+        ])
+        ->assertRedirect();
+
+    expect(ReimbursementPayable::query()->count())->toBe(0)
+        ->and($personal->fresh()->currentBalance())->toBe(20000.0);
+});
+
+it('keeps the opening balance and date after an account edit', function () {
+    $user = seedCashUser(['financial_entries.view', 'financial_entries.create', 'financial_entries.update']);
+
+    $this->actingAs($user)
+        ->post('/money-accounts', [
+            'name' => 'Commercial Bank',
+            'type' => 'bank',
+            'currency' => 'LKR',
+            'opening_balance' => 100000,
+            'opening_on' => '2026-12-25',
+        ])
+        ->assertRedirect();
+
+    $account = MoneyAccount::query()->firstOrFail();
+
+    $this->actingAs($user)
+        ->put("/money-accounts/{$account->id}", [
+            'name' => 'Commercial Bank current',
+            'type' => 'bank',
+            'currency' => 'LKR',
+            'opening_balance' => 1,
+            'opening_on' => '2020-01-01',
+        ])
+        ->assertRedirect();
+
+    $account->refresh();
+    expect((float) $account->opening_balance)->toBe(100000.0)
+        ->and($account->opening_on->toDateString())->toBe('2026-12-25')
+        ->and($account->name)->toBe('Commercial Bank current');
+});
+
+it('converts report totals into the organization currency', function () {
+    $user = seedCashUser(['finance_reports.view', 'financial_entries.view']);
+    $user->organization->update(['currency' => 'LKR', 'usd_lkr_rate' => 300]);
+
+    FinancialEntry::query()->create([
+        'organization_id' => $user->organization_id,
+        'entry_type' => 'revenue',
+        'category' => 'subscription',
+        'description' => 'USD invoice',
+        'amount' => 10,
+        'currency' => 'USD',
+        'occurred_on' => now()->toDateString(),
+        'status' => 'posted',
+    ]);
+
+    $totals = app(\App\Domains\Finance\Services\ProfitabilityCalculator::class)
+        ->forOrganization($user->organization_id);
+
+    expect($totals['revenue'])->toBe(3000.0);
+});
+
+it('marks an invoice paid in full from a personal account when no bank exists', function () {
+    $user = seedCashUser(['invoices.view', 'invoices.create', 'invoices.update', 'financial_entries.view']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $personal = MoneyAccount::query()->create([
+        'organization_id' => $user->organization_id,
+        'owner_user_id' => $user->id,
+        'name' => 'Director personal',
+        'type' => MoneyAccountType::Personal,
+        'currency' => 'LKR',
+        'opening_balance' => 20000,
+        'opening_on' => now()->toDateString(),
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'currency' => 'LKR',
+            'issue_date' => now()->toDateString(),
+            'lines' => [
+                ['description' => 'Hosting', 'quantity' => 1, 'unit_price' => 1500],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = Invoice::query()->latest()->firstOrFail();
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/send")->assertRedirect();
+    $this->actingAs($user)
+        ->post("/invoices/{$invoice->id}/pay", ['paid_on' => now()->toDateString()])
+        ->assertRedirect();
+
+    expect($invoice->fresh()->status->value)->toBe('paid')
+        ->and($personal->fresh()->currentBalance())->toBe(21500.0);
+});
+
+it('does not change the current service fee when an older invoice is paid', function () {
+    $user = seedCashUser(['invoices.view', 'invoices.create', 'invoices.update']);
+    $client = Client::factory()->create(['organization_id' => $user->organization_id]);
+    $type = ServiceType::factory()->create(['organization_id' => $user->organization_id]);
+    $service = ClientService::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_id' => $client->id,
+        'service_type_id' => $type->id,
+        'selling_price' => 4500,
+        'billing_type' => 'recurring',
+        'billing_cycle' => 'yearly',
+        'start_date' => '2026-03-14',
+        'renewal_date' => '2028-03-14',
+        'status' => 'active',
+    ]);
+    \App\Domains\Catalog\Models\ClientServiceHistory::query()->create([
+        'organization_id' => $user->organization_id,
+        'client_service_id' => $service->id,
+        'event' => 'renewed',
+        'occurred_on' => '2026-12-23',
+        'period_start' => '2027-03-14',
+        'period_end' => '2028-03-13',
+        'currency' => 'LKR',
+        'selling_price' => 4500,
+    ]);
+
+    $this->actingAs($user)
+        ->post('/invoices', [
+            'client_id' => $client->id,
+            'currency' => 'LKR',
+            'issue_date' => '2026-03-14',
+            'lines' => [
+                [
+                    'description' => 'Hosting',
+                    'quantity' => 1,
+                    'unit_price' => 4000,
+                    'client_service_id' => $service->id,
+                ],
+            ],
+        ])
+        ->assertRedirect();
+
+    $invoice = Invoice::query()->latest()->firstOrFail();
+    $this->actingAs($user)->post("/invoices/{$invoice->id}/send")->assertRedirect();
+    $this->actingAs($user)
+        ->post("/invoices/{$invoice->id}/payments", [
+            'amount' => 4000,
+            'method' => 'other',
+            'paid_on' => '2026-03-14',
+        ])
+        ->assertRedirect();
+
+    $service->refresh();
+    expect((float) $service->selling_price)->toBe(4500.0)
+        ->and($service->renewal_date?->toDateString())->toBe('2028-03-14');
+});
+
+it('stores new expense claims in the organization currency', function () {
+    $user = seedCashUser(['financial_entries.view', 'financial_entries.create']);
+
+    $this->actingAs($user)
+        ->post('/expense-claims', [
+            'title' => 'Taxi',
+            'category' => 'travel',
+            'amount' => 1500,
+            'incurred_on' => now()->toDateString(),
+        ])
+        ->assertRedirect();
+
+    expect(\App\Domains\Finance\Models\ExpenseClaim::query()->firstOrFail()->currency)->toBe('LKR');
+});

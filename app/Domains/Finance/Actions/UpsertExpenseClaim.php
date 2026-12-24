@@ -26,6 +26,11 @@ class UpsertExpenseClaim
             }
 
             $data['status'] = ExpenseClaimStatus::Pending;
+            if (empty($data['currency'])) {
+                $data['currency'] = \App\Domains\Identity\Models\Organization::query()
+                    ->whereKey($data['organization_id'])
+                    ->value('currency') ?: 'LKR';
+            }
             $claim = ExpenseClaim::query()->create($data);
             $this->auditLogger->log('expense_claim.created', $claim, null, $claim->toArray());
             ActivityHelper::log('Expense claim submitted', $claim, ['title' => $claim->title]);
