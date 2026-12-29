@@ -50,6 +50,7 @@ export const mainNavigationSections: NavSection[] = [
                     { name: 'All Clients', href: '/clients', permission: 'clients.view' },
                     { name: 'Contacts', href: '/contacts', permission: 'contacts.view' },
                     { name: 'Client Groups', href: '/client-groups', permission: 'client_groups.view' },
+                    { name: 'Greetings', href: '/greetings', permission: 'greetings.view' },
                 ],
             },
             {

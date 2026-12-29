@@ -10,19 +10,18 @@ use App\Http\Controllers\Assets\HostingAccountController;
 use App\Http\Controllers\Assets\ProviderController;
 use App\Http\Controllers\Assets\ServerController;
 use App\Http\Controllers\Assets\SslCertificateController;
+use App\Http\Controllers\Automation\AutomationRuleController;
+use App\Http\Controllers\Automation\AutomationRunController;
+use App\Http\Controllers\Automation\AutomationScheduleController;
 use App\Http\Controllers\Catalog\ClientServiceController;
 use App\Http\Controllers\Catalog\ServiceCategoryController;
 use App\Http\Controllers\Catalog\ServiceTypeController;
 use App\Http\Controllers\Crm\ClientController;
+use App\Http\Controllers\Crm\ClientGreetingController;
 use App\Http\Controllers\Crm\ClientGroupController;
 use App\Http\Controllers\Crm\ContactController;
+use App\Http\Controllers\Crm\PublicGreetingController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\Settings\AuditLogController;
-use App\Http\Controllers\Settings\OrganizationController;
-use App\Http\Controllers\Settings\RoleController as SettingsRoleController;
-use App\Http\Controllers\Settings\SettingsController;
-use App\Http\Controllers\Settings\TeamController as SettingsTeamController;
-use App\Http\Controllers\Settings\UserController as SettingsUserController;
 use App\Http\Controllers\Delivery\ProjectController;
 use App\Http\Controllers\Delivery\ProjectTemplateController;
 use App\Http\Controllers\Delivery\TaskController;
@@ -37,6 +36,9 @@ use App\Http\Controllers\Finance\ReimbursementController;
 use App\Http\Controllers\Finance\RenewalController;
 use App\Http\Controllers\Finance\VendorBillController;
 use App\Http\Controllers\Finance\VendorController;
+use App\Http\Controllers\Integrations\IntegrationConnectionController;
+use App\Http\Controllers\Integrations\IntegrationController;
+use App\Http\Controllers\Integrations\IntegrationSyncLogController;
 use App\Http\Controllers\Operations\DocumentController;
 use App\Http\Controllers\Operations\KnowledgeArticleController;
 use App\Http\Controllers\Operations\KnowledgeCategoryController;
@@ -45,17 +47,22 @@ use App\Http\Controllers\Operations\SlaPolicyController;
 use App\Http\Controllers\Operations\TicketCommentController;
 use App\Http\Controllers\Operations\TicketController;
 use App\Http\Controllers\Operations\TimelineController;
-use App\Http\Controllers\Integrations\IntegrationConnectionController;
-use App\Http\Controllers\Integrations\IntegrationController;
-use App\Http\Controllers\Integrations\IntegrationSyncLogController;
-use App\Http\Controllers\Automation\AutomationRuleController;
-use App\Http\Controllers\Automation\AutomationRunController;
-use App\Http\Controllers\Automation\AutomationScheduleController;
+use App\Http\Controllers\Settings\AuditLogController;
+use App\Http\Controllers\Settings\OrganizationController;
+use App\Http\Controllers\Settings\RoleController as SettingsRoleController;
+use App\Http\Controllers\Settings\SettingsController;
+use App\Http\Controllers\Settings\TeamController as SettingsTeamController;
+use App\Http\Controllers\Settings\UserController as SettingsUserController;
 use App\Http\Middleware\SetCurrentOrganization;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', fn () => inertia('Auth/Login'))->name('login');
+});
+
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('/g/{token}', [PublicGreetingController::class, 'show'])->name('greetings.public.show');
+    Route::post('/g/{token}/open', [PublicGreetingController::class, 'open'])->name('greetings.public.open');
 });
 
 Route::middleware(['auth', SetCurrentOrganization::class])->group(function () {
@@ -94,6 +101,10 @@ Route::middleware(['auth', SetCurrentOrganization::class])->group(function () {
     });
 
     Route::resource('clients', ClientController::class);
+    Route::resource('greetings', ClientGreetingController::class);
+    Route::post('/greetings/{greeting}/publish', [ClientGreetingController::class, 'publish'])->name('greetings.publish');
+    Route::post('/greetings/{greeting}/disable', [ClientGreetingController::class, 'disable'])->name('greetings.disable');
+    Route::get('/greetings/{greeting}/preview', [ClientGreetingController::class, 'preview'])->name('greetings.preview');
     Route::resource('contacts', ContactController::class)->except(['show']);
     Route::resource('client-groups', ClientGroupController::class)
         ->parameters(['client-groups' => 'client_group'])

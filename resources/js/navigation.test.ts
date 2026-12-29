@@ -7,6 +7,7 @@ describe('navigation', () => {
         const clients = mainNavigation.find((item) => item.name === 'Clients');
         expect(clients?.href).toBe('/clients');
         expect(clients?.children?.some((c) => c.href === '/contacts')).toBe(true);
+        expect(clients?.children?.some((c) => c.href === '/greetings')).toBe(true);
     });
 
     it('lists applications, infrastructure, domains, and hosting under Assets section', () => {

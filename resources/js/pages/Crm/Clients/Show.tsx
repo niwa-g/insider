@@ -55,6 +55,15 @@ type Related = {
     cloudResources: Array<{ id: string; name: string; resource_type: string; status: string; region: string | null }>;
     tickets: Array<{ id: string; number: string; subject: string; status: string; priority: string }>;
     documents: Array<{ id: string; title: string; status: string; original_name: string | null; created_at: string }>;
+    greetings: Array<{
+        id: string;
+        headline: string;
+        year: number;
+        status: string;
+        expires_at: string | null;
+        first_opened_at: string | null;
+        open_count: number;
+    }>;
 };
 
 type Props = {
@@ -62,7 +71,13 @@ type Props = {
     activities: Array<{ id: number; description: string; created_at: string }>;
     related: Related;
     summary: Record<string, number>;
-    can: { update: boolean; delete: boolean; createContact: boolean };
+    can: {
+        update: boolean;
+        delete: boolean;
+        createContact: boolean;
+        viewGreetings: boolean;
+        createGreeting: boolean;
+    };
 };
 
 const tabs = [
@@ -76,6 +91,7 @@ const tabs = [
     'Infrastructure',
     'Tickets',
     'Documents',
+    'Greetings',
     'Activity',
 ] as const;
 
@@ -144,7 +160,9 @@ export default function ClientShow({ client, activities, related, summary, can }
             </div>
 
             <div className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800">
-                {tabs.map((name) => (
+                {tabs
+                    .filter((name) => name !== 'Greetings' || can.viewGreetings)
+                    .map((name) => (
                     <button
                         key={name}
                         type="button"
@@ -418,6 +436,45 @@ export default function ClientShow({ client, activities, related, summary, can }
                         </Link>
                     )}
                 />
+            )}
+
+            {tab === 'Greetings' && can.viewGreetings && (
+                <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <div className="mb-3 flex items-center justify-between">
+                        <h3 className="font-semibold">Greetings</h3>
+                        {can.createGreeting && (
+                            <Link
+                                href={`/greetings/create?client_id=${client.id}`}
+                                className="text-sm text-blue-600 hover:underline"
+                            >
+                                New Year greeting
+                            </Link>
+                        )}
+                    </div>
+                    {related.greetings.length === 0 ? (
+                        <p className="text-sm text-slate-500">No greetings yet.</p>
+                    ) : (
+                        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                            {related.greetings.map((greeting) => (
+                                <li key={greeting.id}>
+                                    <Link href={`/greetings/${greeting.id}`} className="block py-3 hover:text-blue-600">
+                                        <div className="font-medium">{greeting.headline}</div>
+                                        <div className="text-xs text-slate-500">
+                                            {[
+                                                greeting.year,
+                                                greeting.status,
+                                                greeting.expires_at ? `expires ${formatDate(greeting.expires_at)}` : null,
+                                                greeting.first_opened_at ? `opened ${greeting.open_count}` : 'not opened',
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </div>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
             )}
 
             {tab === 'Activity' && (

@@ -141,6 +141,12 @@ class ClientController extends Controller
                 ->orderByDesc('created_at')
                 ->limit(50)
                 ->get(['id', 'title', 'status', 'original_name', 'created_at']),
+            'greetings' => $request->user()?->can('greetings.view')
+                ? $client->greetings()
+                    ->orderByDesc('created_at')
+                    ->limit(20)
+                    ->get(['id', 'headline', 'year', 'status', 'expires_at', 'first_opened_at', 'open_count'])
+                : collect(),
         ];
 
         $client->setAttribute('country', Countries::label($client->country) ?? $client->country);
@@ -159,11 +165,14 @@ class ClientController extends Controller
                 'infrastructure' => count($related['servers']) + count($related['cloudResources']),
                 'tickets' => count($related['tickets']),
                 'documents' => count($related['documents']),
+                'greetings' => count($related['greetings']),
             ],
             'can' => [
                 'update' => $request->user()?->can('update', $client) ?? false,
                 'delete' => $request->user()?->can('delete', $client) ?? false,
                 'createContact' => $request->user()?->can('contacts.create') ?? false,
+                'viewGreetings' => $request->user()?->can('greetings.view') ?? false,
+                'createGreeting' => $request->user()?->can('greetings.create') ?? false,
             ],
         ]);
     }

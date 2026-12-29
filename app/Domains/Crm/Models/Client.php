@@ -2,8 +2,17 @@
 
 namespace App\Domains\Crm\Models;
 
+use App\Domains\Assets\Models\Application;
+use App\Domains\Assets\Models\CloudResource;
+use App\Domains\Assets\Models\Domain;
+use App\Domains\Assets\Models\HostingAccount;
+use App\Domains\Assets\Models\Server;
+use App\Domains\Catalog\Models\ClientService;
 use App\Domains\Crm\Enums\ClientStatus;
 use App\Domains\Crm\Enums\ClientType;
+use App\Domains\Delivery\Models\Project;
+use App\Domains\Operations\Models\Document;
+use App\Domains\Operations\Models\Ticket;
 use App\Models\User;
 use App\Support\Concerns\BelongsToOrganization;
 use Database\Factories\Crm\ClientFactory;
@@ -74,46 +83,51 @@ class Client extends Model
 
     public function services(): HasMany
     {
-        return $this->hasMany(\App\Domains\Catalog\Models\ClientService::class);
+        return $this->hasMany(ClientService::class);
     }
 
     public function projects(): HasMany
     {
-        return $this->hasMany(\App\Domains\Delivery\Models\Project::class);
+        return $this->hasMany(Project::class);
     }
 
     public function applications(): HasMany
     {
-        return $this->hasMany(\App\Domains\Assets\Models\Application::class);
+        return $this->hasMany(Application::class);
     }
 
     public function domains(): HasMany
     {
-        return $this->hasMany(\App\Domains\Assets\Models\Domain::class);
+        return $this->hasMany(Domain::class);
     }
 
     public function tickets(): HasMany
     {
-        return $this->hasMany(\App\Domains\Operations\Models\Ticket::class);
+        return $this->hasMany(Ticket::class);
     }
 
     public function hostingAccounts(): HasMany
     {
-        return $this->hasMany(\App\Domains\Assets\Models\HostingAccount::class);
+        return $this->hasMany(HostingAccount::class);
     }
 
     public function servers(): HasMany
     {
-        return $this->hasMany(\App\Domains\Assets\Models\Server::class);
+        return $this->hasMany(Server::class);
     }
 
     public function cloudResources(): HasMany
     {
-        return $this->hasMany(\App\Domains\Assets\Models\CloudResource::class);
+        return $this->hasMany(CloudResource::class);
     }
 
     public function documents(): HasMany
     {
-        return $this->hasMany(\App\Domains\Operations\Models\Document::class);
+        return $this->hasMany(Document::class);
+    }
+
+    public function greetings(): HasMany
+    {
+        return $this->hasMany(ClientGreeting::class);
     }
 }
