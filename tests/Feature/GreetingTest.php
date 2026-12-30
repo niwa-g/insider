@@ -168,6 +168,49 @@ it('closes an expired greeting', function () {
         );
 });
 
+it('shows greeting engagement summary and the greetings list', function () {
+    $user = seedGreetingUser();
+    $opened = Client::factory()->create([
+        'organization_id' => $user->organization_id,
+        'company_name' => 'Digifinity',
+    ]);
+    $waiting = Client::factory()->create([
+        'organization_id' => $user->organization_id,
+        'company_name' => 'Dry Expo',
+    ]);
+    Client::factory()->create([
+        'organization_id' => $user->organization_id,
+        'company_name' => 'Pepper Solutions',
+    ]);
+
+    ClientGreeting::factory()->published()->create([
+        'organization_id' => $user->organization_id,
+        'client_id' => $opened->id,
+        'open_count' => 3,
+        'first_opened_at' => now()->subDay(),
+        'last_opened_at' => now(),
+    ]);
+    ClientGreeting::factory()->create([
+        'organization_id' => $user->organization_id,
+        'client_id' => $waiting->id,
+        'open_count' => 0,
+    ]);
+
+    $this->actingAs($user)
+        ->get('/greetings')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Crm/Greetings/Index')
+            ->where('summary.clients', 3)
+            ->where('summary.greetings', 2)
+            ->where('summary.published', 1)
+            ->where('summary.opened', 1)
+            ->where('summary.waiting', 1)
+            ->where('summary.opens', 3)
+            ->has('greetings.data', 2)
+        );
+});
+
 it('denies greeting create without permission', function () {
     $user = seedGreetingUser();
     $user->syncRoles([]);

@@ -1,12 +1,12 @@
 import { Link, router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { MailOpen, Plus, Send, Users } from 'lucide-react';
 import { FormEvent, useState } from 'react';
 import StatusBadge from '@/components/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { DataTable, PaginationLinks } from '@/components/ui/data-table';
 import { Input } from '@/components/ui/input';
-import { EmptyState, PageHeader } from '@/components/ui/page';
-import { formatDate, formatDateTime } from '@/lib/datetime';
+import { EmptyState, KpiCard, PageHeader } from '@/components/ui/page';
+import { formatDate } from '@/lib/datetime';
 import AppLayout from '@/layouts/AppLayout';
 
 type GreetingRow = {
@@ -26,12 +26,20 @@ type Props = {
         data: GreetingRow[];
         links: Array<{ url: string | null; label: string; active: boolean }>;
     };
+    summary: {
+        clients: number;
+        greetings: number;
+        published: number;
+        opened: number;
+        waiting: number;
+        opens: number;
+    };
     filters: { search: string; status: string };
     statuses: Record<string, string>;
     can: { create: boolean };
 };
 
-export default function GreetingsIndex({ greetings, filters, statuses, can }: Props) {
+export default function GreetingsIndex({ greetings, summary, filters, statuses, can }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
 
@@ -57,6 +65,17 @@ export default function GreetingsIndex({ greetings, filters, statuses, can }: Pr
                     ) : null
                 }
             />
+
+            <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <KpiCard label="Clients" value={summary.clients} hint={`${summary.greetings} greetings`} icon={Users} />
+                <KpiCard label="Published" value={summary.published} hint={`${summary.waiting} not opened`} icon={Send} />
+                <KpiCard label="Opened" value={summary.opened} hint={`${summary.opens} total opens`} icon={MailOpen} />
+                <KpiCard
+                    label="Open rate"
+                    value={summary.greetings ? `${Math.round((summary.opened / summary.greetings) * 100)}%` : '0%'}
+                    hint={`${summary.opened} of ${summary.greetings} greetings`}
+                />
+            </div>
 
             <DataTable
                 toolbar={
@@ -100,6 +119,7 @@ export default function GreetingsIndex({ greetings, filters, statuses, can }: Pr
                     {
                         key: 'year',
                         header: 'Year',
+                        hideOnMobile: true,
                         cell: (row) => row.year,
                     },
                     {
@@ -115,12 +135,8 @@ export default function GreetingsIndex({ greetings, filters, statuses, can }: Pr
                     },
                     {
                         key: 'opened',
-                        header: 'Opened',
-                        hideOnMobile: true,
-                        cell: (row) =>
-                            row.first_opened_at
-                                ? `${row.open_count} · ${formatDateTime(row.first_opened_at)}`
-                                : 'Not yet',
+                        header: 'Opens',
+                        cell: (row) => row.open_count,
                     },
                 ]}
                 rows={greetings.data}

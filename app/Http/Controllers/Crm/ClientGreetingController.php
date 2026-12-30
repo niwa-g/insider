@@ -11,6 +11,7 @@ use App\Domains\Crm\Enums\GreetingStatus;
 use App\Domains\Crm\Models\Client;
 use App\Domains\Crm\Models\ClientGreeting;
 use App\Domains\Crm\Models\Contact;
+use App\Domains\Crm\Services\GreetingEngagement;
 use App\Domains\Crm\Services\GreetingPagePresenter;
 use App\Domains\Crm\Services\GreetingQrCode;
 use App\Domains\Identity\Models\Organization;
@@ -24,7 +25,7 @@ use Inertia\Response;
 
 class ClientGreetingController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, GreetingEngagement $engagement): Response
     {
         $this->authorize('viewAny', ClientGreeting::class);
 
@@ -43,6 +44,7 @@ class ClientGreetingController extends Controller
 
         return Inertia::render('Crm/Greetings/Index', [
             'greetings' => $greetings,
+            'summary' => $engagement->summary(),
             'filters' => [
                 'search' => $request->string('search')->toString(),
                 'status' => $request->string('status')->toString(),
